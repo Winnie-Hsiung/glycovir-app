@@ -69,27 +69,45 @@ summary:focus-visible,
   top: 0;
   z-index: 50;
   background-color: #051314;
-  background-image:
-    linear-gradient(
-      90deg,
-      #051314 0%,
-      rgba(5, 19, 20, 0.94) 44%,
-      rgba(7, 30, 31, 0.72) 60%,
-      rgba(13, 76, 74, 0.10) 80%,
-      rgba(13, 76, 74, 0) 100%
-    ),
-    url('src/assets/images/glycovir_header_virus_1795935821656.jpg');
-  background-size: 100% 100%, clamp(420px, 48vw, 680px) auto;
-  background-position: 0 0, right 48%;
-  background-repeat: no-repeat, no-repeat;
+  background-image: linear-gradient(
+    90deg,
+    #051314 0%,
+    #061B1C 40%,
+    #0C4442 74%,
+    #156965 100%
+  );
   border-bottom: 3px solid var(--accent);
 }
 
+.topbar-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.topbar-art-img {
+  position: absolute;
+  top: 48%;
+  right: 0;
+  transform: translateY(-50%);
+  height: 155%;
+  width: auto;
+  max-width: none;
+  display: block;
+  opacity: 0.96;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 26%, #000000 52%, #000000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.85) 26%, #000000 52%, #000000 100%);
+}
+
 .topbar-inner {
+  position: relative;
+  z-index: 1;
   max-width: var(--maxw);
   margin: 0 auto;
   padding: 0 24px;
-  height: 80px;
+  height: 108px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -301,7 +319,7 @@ summary:focus-visible,
 
 .control-column {
   position: sticky;
-  top: 86px;
+  top: 124px;
 }
 
 .stage-column {
