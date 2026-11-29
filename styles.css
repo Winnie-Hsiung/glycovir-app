@@ -68,18 +68,20 @@ summary:focus-visible,
   position: sticky;
   top: 0;
   z-index: 50;
-  background-color: #061718;
+  background-color: #051314;
   background-image:
     linear-gradient(
       90deg,
-      rgba(5, 19, 20, 0.90) 0%,
-      rgba(7, 29, 30, 0.65) 40%,
-      rgba(13, 76, 74, 0.14) 100%
+      #051314 0%,
+      rgba(5, 19, 20, 0.94) 44%,
+      rgba(7, 30, 31, 0.72) 60%,
+      rgba(13, 76, 74, 0.10) 80%,
+      rgba(13, 76, 74, 0) 100%
     ),
-    url('/src/assets/images/glycovir_header_virus_1795935821656.jpg');
-  background-size: cover;
-  background-position: right 48%;
-  background-repeat: no-repeat;
+    url('src/assets/images/glycovir_header_virus_1795935821656.jpg');
+  background-size: 100% 100%, clamp(420px, 48vw, 680px) auto;
+  background-position: 0 0, right 48%;
+  background-repeat: no-repeat, no-repeat;
   border-bottom: 3px solid var(--accent);
 }
 
@@ -87,7 +89,7 @@ summary:focus-visible,
   max-width: var(--maxw);
   margin: 0 auto;
   padding: 0 24px;
-  height: 76px;
+  height: 80px;
   display: flex;
   align-items: center;
   justify-content: space-between;
