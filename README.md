@@ -9,8 +9,10 @@ Runs live on **GitHub Pages** *and* locally on any computer simply by downloadin
 ## Use Online (GitHub Pages) or Download & Open Locally
 
 ### Option 1: Open Live on GitHub Pages
-Visit: https://Winnie-Hsiung.github.io/glycovir-app/
-
+Once published to GitHub Pages, users can visit:
+```
+https://Winnie-Hsiung.github.io/glycovir-app-v.2/
+```
 No installation, no Python, no backend required.
 
 ### Option 2: Download & Run Locally (Zero Install)
@@ -77,3 +79,12 @@ GlycoVir_Web_Release/
 ├── LICENSE
 └── README.md
 ```
+
+---
+
+## Author & Copyright
+
+Created by **Shih-Yi Winnie Hsiung**.
+
+Copyright (c) 2026 Shih-Yi Winnie Hsiung. Released under the [MIT License](LICENSE).
+
