@@ -1,23 +1,26 @@
 :root {
-  /* 60-30-10 Precision Scientific Palette */
-  --bg: #F8FAFC;
+  /* Bioinformatics Portal Palette inspired by EBI OLS */
+  --bg: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-alt: #F1F5F9;
-  --ink: #0F172A;
-  --ink-soft: #334155;
-  --muted: #64748B;
-  --border: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --accent: #0F766E;
-  --accent-hover: #115E59;
-  --accent-soft: #F0FDFA;
-  --navy: #1E3A5F;
-  --navy-soft: #EFF6FF;
+  --surface-band: #F2F2F2;
+  --surface-alt: #F6F7F7;
+  --ink: #222525;
+  --ink-soft: #3D4343;
+  --muted: #666C6C;
+  --border: #DCDFE0;
+  --border-strong: #BFC5C5;
+  --accent: #13807A;
+  --accent-hover: #0E6661;
+  --accent-soft: #EBF6F5;
+  --accent-ring: rgba(19, 128, 122, 0.22);
+  --charcoal: #6B6F6F;
+  --charcoal-hover: #545858;
+  --navy: #0D5C58;
   --danger: #B91C1C;
   --danger-bg: #FEF2F2;
   --danger-border: #FECACA;
-  --radius-s: 6px;
-  --radius-m: 10px;
+  --radius-s: 3px;
+  --radius-m: 4px;
   --maxw: 1360px;
 }
 
@@ -30,15 +33,15 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4 {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.012em;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -60,21 +63,31 @@ summary:focus-visible,
   outline-offset: 2px;
 }
 
-/* ── Top Bar (3-Zone Contract) ─────────────────────────────────── */
+/* ── Top Banner Header (Dark-Teal Virus & Glycan Network Background) ── */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
+  background-color: #061718;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(5, 19, 20, 0.90) 0%,
+      rgba(7, 29, 30, 0.65) 40%,
+      rgba(13, 76, 74, 0.14) 100%
+    ),
+    url('/src/assets/images/glycovir_header_virus_1795935821656.jpg');
+  background-size: cover;
+  background-position: right 48%;
+  background-repeat: no-repeat;
+  border-bottom: 3px solid var(--accent);
 }
 
 .topbar-inner {
   max-width: var(--maxw);
   margin: 0 auto;
   padding: 0 24px;
-  height: 58px;
+  height: 76px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -82,50 +95,62 @@ summary:focus-visible,
 }
 
 .brand-wordmark {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   font-weight: 700;
-  font-size: 1.3rem;
-  color: var(--ink);
+  font-size: 1.55rem;
+  letter-spacing: 0.03em;
+  color: #FFFFFF;
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
-  letter-spacing: -0.025em;
+  background: linear-gradient(180deg, #74C7E5 0%, #3799BE 55%, #D9F2F7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 24px;
-  height: 100%;
+  gap: 0;
   overflow-x: auto;
 }
 
 .nav-link {
   border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.26);
   background: transparent;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.88);
   font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  padding: 0 2px;
-  height: 100%;
+  font-size: 0.88rem;
+  font-weight: 400;
+  padding: 6px 16px;
   display: inline-flex;
   align-items: center;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  border-bottom: 2px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  position: relative;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.nav-link:first-child {
+  padding-left: 4px;
+}
+
+.nav-link:last-child {
+  border-right: none;
 }
 
 .nav-link:hover {
-  color: var(--ink);
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .nav-link.active {
-  color: var(--accent);
+  color: #FFFFFF;
   font-weight: 600;
-  border-bottom-color: var(--accent);
+  background: rgba(19, 128, 122, 0.34);
 }
 
 /* Header Export Dropdown */
@@ -136,18 +161,19 @@ summary:focus-visible,
 
 .btn-header {
   padding: 8px 14px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .export-menu {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 264px;
+  width: 268px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-m);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 26px rgba(10, 26, 26, 0.18);
   padding: 6px;
   display: none;
   z-index: 80;
@@ -162,7 +188,7 @@ summary:focus-visible,
   text-align: left;
   border: none;
   background: transparent;
-  padding: 9px 11px;
+  padding: 8px 10px;
   border-radius: var(--radius-s);
   cursor: pointer;
   display: flex;
@@ -173,7 +199,7 @@ summary:focus-visible,
 }
 
 .export-menu-item:hover {
-  background: var(--surface-alt);
+  background: var(--surface-band);
 }
 
 .export-menu-item.primary-item {
@@ -181,7 +207,7 @@ summary:focus-visible,
 }
 
 .export-menu-item.primary-item:hover {
-  background: #CCFBF1;
+  background: #D7EFED;
 }
 
 .export-item-title {
@@ -195,7 +221,7 @@ summary:focus-visible,
 }
 
 .export-item-meta {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--muted);
 }
 
@@ -205,10 +231,10 @@ summary:focus-visible,
   margin: 5px 6px;
 }
 
-/* ── Main Container & Page Header ──────────────────────────────── */
+/* ── Main Container & Light-Gray Hero Band (EBI OLS Style) ─────── */
 .container {
   max-width: var(--maxw);
-  margin: 24px auto 48px;
+  margin: 22px auto 48px;
   padding: 0 24px;
 }
 
@@ -221,30 +247,33 @@ summary:focus-visible,
 }
 
 .workspace-header {
+  background: var(--surface-band);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 20px 24px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
 }
 
 .page-title {
-  font-size: clamp(1.45rem, 2.2vw, 1.85rem);
-  font-weight: 700;
+  font-size: clamp(1.55rem, 2.2vw, 2rem);
+  font-weight: 400;
   line-height: 1.2;
+  color: var(--ink);
 }
 
 .meta-line {
-  margin-top: 4px;
+  margin-top: 6px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 0.83rem;
-  color: var(--muted);
+  font-size: 0.84rem;
+  color: var(--ink-soft);
 }
 
 .meta-line-sm {
@@ -270,7 +299,7 @@ summary:focus-visible,
 
 .control-column {
   position: sticky;
-  top: 74px;
+  top: 86px;
 }
 
 .stage-column {
@@ -286,13 +315,41 @@ summary:focus-visible,
   }
 }
 
-/* ── Flat Scientific Panels (Single Elevation) ─────────────────── */
+/* ── Flat Portal Panels & Signature Teal Header Bars ───────────── */
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-m);
-  padding: 20px;
+  padding: 18px 20px;
   margin-bottom: 18px;
+}
+
+.panel.panel-framed {
+  padding: 0;
+  overflow: hidden;
+}
+
+.panel-bar-teal {
+  background: var(--accent);
+  color: #FFFFFF;
+  padding: 11px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.panel-bar-teal h2,
+.panel-bar-teal h3 {
+  color: #FFFFFF;
+  font-size: 1.02rem;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+.panel-body {
+  padding: 18px 20px;
 }
 
 .panel-heading {
@@ -300,8 +357,8 @@ summary:focus-visible,
 }
 
 .panel-heading h2 {
-  font-size: 1.08rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 500;
 }
 
 .panel-heading-row {
@@ -310,12 +367,12 @@ summary:focus-visible,
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .panel-heading-row h3 {
-  font-size: 1.08rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 500;
 }
 
 .muted-sub {
@@ -327,18 +384,18 @@ summary:focus-visible,
 .panel-divider {
   height: 1px;
   background: var(--border);
-  margin: 16px 0;
+  margin: 15px 0;
 }
 
 /* ── Segmented Controls & Forms ────────────────────────────────── */
 .segmented-control {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  padding: 4px;
-  background: var(--surface-alt);
+  gap: 3px;
+  padding: 3px;
+  background: var(--surface-band);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-s);
   margin-bottom: 16px;
 }
 
@@ -347,10 +404,10 @@ summary:focus-visible,
   background: transparent;
   color: var(--ink-soft);
   font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.79rem;
+  font-weight: 500;
   padding: 7px 6px;
-  border-radius: 5px;
+  border-radius: 2px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -363,9 +420,9 @@ summary:focus-visible,
 }
 
 .source-btn.active {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  background: var(--charcoal);
+  color: #FFFFFF;
+  font-weight: 600;
 }
 
 .field {
@@ -409,20 +466,21 @@ input[type="email"],
 input[type="file"],
 select {
   width: 100%;
-  border: 1px solid var(--border-strong);
+  border: 1px solid #9AC5C2;
   border-radius: var(--radius-s);
-  padding: 8px 11px;
+  padding: 8px 10px;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   color: var(--ink);
   background: var(--surface);
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 textarea:focus,
 input:focus,
 select:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
 }
 
 textarea {
@@ -447,17 +505,17 @@ textarea {
 .preset-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .preset-chip {
   border: 1px solid var(--border);
-  background: var(--surface-alt);
+  background: var(--surface-band);
   color: var(--ink-soft);
   font-family: inherit;
   font-size: 0.75rem;
-  font-weight: 500;
-  padding: 5px 9px;
+  font-weight: 400;
+  padding: 4px 8px;
   border-radius: var(--radius-s);
   cursor: pointer;
   text-align: left;
@@ -474,7 +532,7 @@ textarea {
 .toggles-stack {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .toggle-item {
@@ -520,7 +578,7 @@ textarea {
 
 .profile-summary-meta {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -566,8 +624,8 @@ textarea {
   display: inline-flex;
   align-items: center;
   border: none;
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 3px 7px;
+  border-radius: 3px;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.71rem;
   font-weight: 600;
@@ -585,7 +643,7 @@ textarea {
   transform: translateY(-1px);
 }
 
-/* ── Buttons ───────────────────────────────────────────────────── */
+/* ── Buttons (EBI Teal Primary + Signature Charcoal Utility) ───── */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -593,15 +651,15 @@ textarea {
   gap: 7px;
   border: 1px solid transparent;
   border-radius: var(--radius-s);
-  padding: 9px 16px;
+  padding: 8px 15px;
   font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
   text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-primary {
@@ -614,8 +672,32 @@ textarea {
 }
 
 .btn-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.btn-charcoal {
+  background: var(--charcoal);
+  color: #FFFFFF;
+}
+
+.btn-charcoal:hover:not(:disabled) {
+  background: var(--charcoal-hover);
+}
+
+.btn-charcoal:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-bar-ghost {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #FFFFFF;
+}
+
+.btn-bar-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .btn-outline {
@@ -625,9 +707,9 @@ textarea {
 }
 
 .btn-outline:hover:not(:disabled) {
-  background: var(--surface-alt);
+  background: var(--surface-band);
   color: var(--ink);
-  border-color: #94A3B8;
+  border-color: #99A3A3;
 }
 
 .btn-sm {
@@ -637,7 +719,8 @@ textarea {
 
 .btn-block {
   width: 100%;
-  padding: 11px 16px;
+  padding: 10px 16px;
+  font-weight: 600;
 }
 
 .actions-bar-end {
@@ -664,8 +747,8 @@ textarea {
 .progress-track {
   width: 100%;
   height: 6px;
-  background: var(--surface-alt);
-  border-radius: 3px;
+  background: var(--surface-band);
+  border-radius: 2px;
   overflow: hidden;
   margin: 10px 0 12px;
 }
@@ -678,8 +761,8 @@ textarea {
 }
 
 .log-box {
-  background: #0F172A;
-  color: #CBD5E1;
+  background: #0A1D1E;
+  color: #CFE3E2;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.76rem;
   padding: 10px 12px;
@@ -714,6 +797,7 @@ textarea {
 }
 
 .results-export-bar {
+  background: var(--surface-band);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -729,12 +813,13 @@ textarea {
 }
 
 .results-title-row h2 {
-  font-size: 1.15rem;
+  font-size: 1.18rem;
+  font-weight: 400;
 }
 
 .dataset-tag {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   color: var(--accent);
   font-weight: 600;
 }
@@ -771,7 +856,7 @@ textarea {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-m);
-  padding: 15px 16px;
+  padding: 14px 16px;
 }
 
 .kpi-label {
@@ -788,7 +873,7 @@ textarea {
 }
 
 .kpi-value {
-  font-size: 1.65rem;
+  font-size: 1.6rem;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.1;
@@ -856,8 +941,8 @@ textarea {
 .mini-seg {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
-  background: var(--surface-alt);
+  padding: 2px;
+  background: var(--surface-band);
   border: 1px solid var(--border);
   border-radius: var(--radius-s);
 }
@@ -865,12 +950,12 @@ textarea {
 .mini-seg-btn {
   border: none;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-soft);
   font-family: inherit;
   font-size: 0.74rem;
-  font-weight: 600;
+  font-weight: 500;
   padding: 4px 9px;
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -880,9 +965,9 @@ textarea {
 }
 
 .mini-seg-btn.active {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  background: var(--charcoal);
+  color: #FFFFFF;
+  font-weight: 600;
 }
 
 .donut-and-bars {
@@ -958,18 +1043,18 @@ textarea {
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
-  border-radius: 5px;
+  border-radius: 3px;
   cursor: pointer;
   transition: background 0.12s ease;
 }
 
 .bar-row:hover {
-  background: var(--surface-alt);
+  background: var(--surface-band);
 }
 
 .bar-row.selected {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px #99F6E4;
+  box-shadow: inset 0 0 0 1px #9CD4D0;
 }
 
 .bar-label-cell {
@@ -998,14 +1083,14 @@ textarea {
 
 .bar-track {
   height: 11px;
-  background: var(--surface-alt);
-  border-radius: 3px;
+  background: var(--surface-band);
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .bar-fill {
   height: 100%;
-  border-radius: 3px;
+  border-radius: 2px;
   min-width: 3px;
 }
 
@@ -1036,7 +1121,7 @@ textarea {
 }
 
 .lollipop-row:hover .lollipop-hit {
-  fill: #F1F5F9;
+  fill: #F2F2F2;
 }
 
 .lollipop-label {
@@ -1106,7 +1191,7 @@ textarea {
 }
 
 .hm-corner {
-  background: var(--surface-alt);
+  background: var(--surface-band);
   color: var(--ink-soft);
   text-align: left;
   font-weight: 600;
@@ -1114,7 +1199,7 @@ textarea {
 }
 
 .hm-col-head {
-  background: var(--surface-alt);
+  background: var(--surface-band);
   color: var(--ink-soft);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.69rem;
@@ -1150,7 +1235,7 @@ textarea {
 .hm-pmid {
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--navy);
+  color: var(--accent);
   margin-right: 6px;
 }
 
@@ -1221,7 +1306,7 @@ textarea {
   }
 }
 
-/* ── Results Explorer & Tables ─────────────────────────────────── */
+/* ── Results Explorer Tabs (Signature Charcoal Active Tab) ─────── */
 .explorer-header-row {
   display: flex;
   align-items: center;
@@ -1230,36 +1315,39 @@ textarea {
   flex-wrap: wrap;
   border-bottom: 1px solid var(--border);
   margin-bottom: 14px;
-  padding-bottom: 8px;
+  padding-bottom: 0;
 }
 
 .explorer-tabs {
   display: flex;
-  gap: 16px;
+  gap: 2px;
   flex-wrap: wrap;
 }
 
 .explorer-tab {
-  border: none;
+  border: 1px solid transparent;
+  border-bottom: none;
   background: transparent;
-  padding: 6px 2px 10px;
-  margin-bottom: -9px;
+  padding: 9px 14px;
   font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--accent);
+  border-radius: 3px 3px 0 0;
   cursor: pointer;
   white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
 .explorer-tab:hover {
-  color: var(--ink);
+  background: var(--surface-band);
+  color: var(--accent-hover);
 }
 
 .explorer-tab.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  background: var(--charcoal);
+  color: #FFFFFF;
+  font-weight: 600;
 }
 
 .explorer-pane {
@@ -1274,6 +1362,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-bottom: 8px;
 }
 
 .filter-toolbar input {
@@ -1291,7 +1380,7 @@ textarea {
   min-height: 0;
 }
 
-/* Annotated Sentence Rows (Clean Hairline Dividers, No Nested Cards) */
+/* Annotated Sentence Rows */
 .sentence-row {
   padding: 13px 0;
   border-bottom: 1px solid var(--border);
@@ -1313,7 +1402,7 @@ textarea {
 }
 
 .sentence-meta a {
-  color: var(--navy);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: none;
 }
@@ -1330,7 +1419,7 @@ textarea {
 
 mark.ner-mark {
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 3px;
   margin: 0 1px;
   font-weight: 500;
 }
@@ -1346,7 +1435,7 @@ mark.ner-mark sup {
 .entity-badge {
   display: inline-block;
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: 3px;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.72rem;
   font-weight: 600;
@@ -1367,7 +1456,7 @@ table {
 }
 
 th {
-  background: var(--surface-alt);
+  background: var(--surface-band);
   color: var(--ink-soft);
   text-align: left;
   padding: 9px 12px;
@@ -1388,11 +1477,11 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover td {
-  background: #F8FAFC;
+  background: #F8FAFA;
 }
 
 td a {
-  color: var(--navy);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: none;
 }
@@ -1411,7 +1500,7 @@ td a:hover {
   margin-top: 14px;
   padding: 16px 18px;
   border-radius: var(--radius-s);
-  background: var(--surface-alt);
+  background: var(--surface-band);
   border: 1px solid var(--border);
   min-height: 64px;
   line-height: 2.1;
@@ -1445,13 +1534,14 @@ td a:hover {
   right: 24px;
   bottom: 24px;
   z-index: 120;
-  background: var(--ink);
+  background: #0A1D1E;
   color: #FFFFFF;
   padding: 10px 16px;
   border-radius: var(--radius-s);
+  border-left: 3px solid var(--accent);
   font-size: 0.84rem;
   font-weight: 500;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 10px 24px rgba(10, 26, 26, 0.28);
   opacity: 0;
   transform: translateY(10px);
   pointer-events: none;
@@ -1465,15 +1555,18 @@ td a:hover {
 
 .toast-bar.error {
   background: var(--danger);
+  border-left-color: #FCA5A5;
 }
 
 @media (max-width: 720px) {
   .topbar-inner {
     padding: 0 14px;
     gap: 12px;
+    height: 62px;
   }
-  .nav-links {
-    gap: 14px;
+  .nav-link {
+    padding: 5px 10px;
+    font-size: 0.82rem;
   }
   .container {
     padding: 0 14px;

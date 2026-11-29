@@ -7,10 +7,10 @@
   <meta name="description" content="Search PubMed &amp; PMC articles by keywords, annotate glycan-related sentences using the GlycoVir annotation profile, and export formatted 5-sheet Excel workbooks directly in your browser.">
   <meta property="og:title" content="GlycoVir — Glycan Literature Search &amp; Annotation Studio">
   <meta property="og:description" content="Search PubMed &amp; PMC articles by keywords, annotate glycan-related sentences using the GlycoVir annotation profile, and export formatted 5-sheet Excel workbooks directly in your browser.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230F766E'/><text x='16' y='22' text-anchor='middle' fill='white' font-family='Georgia,serif' font-size='19' font-weight='bold'>G</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%2313807A'/><text x='16' y='22' text-anchor='middle' fill='white' font-family='sans-serif' font-size='18' font-weight='700'>G</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -85,18 +85,19 @@
           </div>
         </div>
         <div class="workspace-header-actions">
-          <button id="runDemoSampleBtn" class="btn btn-outline btn-sm" type="button">Load Sample Corpus</button>
-          <button id="downloadProfileBtn" class="btn btn-outline btn-sm" type="button">Download Profile JSON</button>
+          <button id="runDemoSampleBtn" class="btn btn-charcoal btn-sm" type="button">Load Sample Corpus</button>
+          <button id="downloadProfileBtn" class="btn btn-charcoal btn-sm" type="button">Download Profile JSON</button>
         </div>
       </div>
 
       <div class="split-workspace">
         <!-- LEFT CONTROL & QUERY COLUMN -->
         <aside class="control-column" aria-label="Search and annotation parameters">
-          <div class="panel">
-            <div class="panel-heading">
+          <div class="panel panel-framed">
+            <div class="panel-bar-teal">
               <h2>Query &amp; Input Source</h2>
             </div>
+            <div class="panel-body">
 
             <div class="segmented-control" role="tablist" aria-label="Article source">
               <button type="button" class="source-btn active" data-source="pubmed" role="tab" aria-selected="true">PubMed</button>
@@ -212,6 +213,7 @@
               </button>
               <div id="formError" class="error-banner" role="alert"></div>
             </div>
+            </div>
           </div>
         </aside>
 
@@ -250,11 +252,11 @@
                   <span>Export Excel (.xlsx)</span>
                 </button>
                 <div class="export-secondary-btns">
-                  <button id="dlCsvBtn" class="btn btn-outline btn-sm" type="button">CSV</button>
-                  <button id="dlJsonlBtn" class="btn btn-outline btn-sm" type="button">JSONL</button>
-                  <button id="dlHtmlBtn" class="btn btn-outline btn-sm" type="button">HTML</button>
-                  <button id="dlChartSvgBtn" class="btn btn-outline btn-sm" type="button">Chart SVG</button>
-                  <button id="dlSummaryBtn" class="btn btn-outline btn-sm" type="button">JSON</button>
+                  <button id="dlCsvBtn" class="btn btn-charcoal btn-sm" type="button">CSV</button>
+                  <button id="dlJsonlBtn" class="btn btn-charcoal btn-sm" type="button">JSONL</button>
+                  <button id="dlHtmlBtn" class="btn btn-charcoal btn-sm" type="button">HTML</button>
+                  <button id="dlChartSvgBtn" class="btn btn-charcoal btn-sm" type="button">Chart SVG</button>
+                  <button id="dlSummaryBtn" class="btn btn-charcoal btn-sm" type="button">JSON</button>
                 </div>
               </div>
             </div>
@@ -296,17 +298,16 @@
             </div>
 
             <!-- Interactive Visualizations Panel -->
-            <div class="panel viz-overview-panel">
-              <div class="panel-heading-row">
-                <div>
-                  <h3>Entity Distribution &amp; Visual Analytics</h3>
-                  <p class="muted-sub">Click any category slice, bar, or term to cross-filter the annotated sentences and tables below.</p>
-                </div>
+            <div class="panel panel-framed viz-overview-panel">
+              <div class="panel-bar-teal panel-bar-split">
+                <h3>Entity Distribution &amp; Visual Analytics</h3>
                 <div class="viz-header-controls">
-                  <button id="clearLabelFilterBtn" class="btn btn-outline btn-sm" style="display:none;" type="button">Clear Filter</button>
-                  <button id="openFullVizBtn" class="btn btn-outline btn-sm" type="button">Expand Visualizations</button>
+                  <button id="clearLabelFilterBtn" class="btn btn-bar-ghost btn-sm" style="display:none;" type="button">Clear Filter</button>
+                  <button id="openFullVizBtn" class="btn btn-bar-ghost btn-sm" type="button">Expand Visualizations</button>
                 </div>
               </div>
+              <div class="panel-body">
+              <p class="muted-sub" style="margin:0 0 12px;">Click any category slice, bar, or term to cross-filter the annotated sentences and tables below.</p>
 
               <div class="viz-split-grid">
                 <div class="viz-pane">
@@ -331,6 +332,7 @@
                   </div>
                   <div id="homeSecondaryChart" class="secondary-chart-slot"></div>
                 </div>
+              </div>
               </div>
             </div>
 
@@ -370,54 +372,54 @@
           <div class="meta-line" id="vizStudioMeta">Interactive breakdown of entity categories, recurring glycan mentions, document density, and paper × label co-occurrence.</div>
         </div>
         <div class="workspace-header-actions">
-          <button id="vizClearFilterBtn" class="btn btn-outline btn-sm" style="display:none;" type="button">Clear Active Filter</button>
-          <button id="vizExportSvgBtn" class="btn btn-outline btn-sm" type="button">Download Chart SVG</button>
+          <button id="vizClearFilterBtn" class="btn btn-charcoal btn-sm" style="display:none;" type="button">Clear Active Filter</button>
+          <button id="vizExportSvgBtn" class="btn btn-charcoal btn-sm" type="button">Download Chart SVG</button>
           <button id="vizExportExcelBtn" class="btn btn-primary btn-sm" type="button">Export Excel (.xlsx)</button>
         </div>
       </div>
 
       <div class="viz-studio-grid">
-        <div class="panel">
-          <div class="panel-heading-row">
-            <div>
-              <h3>Category Proportions</h3>
-              <p class="muted-sub">Relative share of detected biological and glycan entity classes.</p>
-            </div>
+        <div class="panel panel-framed">
+          <div class="panel-bar-teal">
+            <h3>Category Proportions</h3>
           </div>
-          <div class="donut-and-bars">
-            <div id="studioDonutChart" class="donut-slot"></div>
-            <div id="studioEntityBars" class="entity-bars"></div>
+          <div class="panel-body">
+            <p class="muted-sub" style="margin:0 0 14px;">Relative share of detected biological and glycan entity classes.</p>
+            <div class="donut-and-bars">
+              <div id="studioDonutChart" class="donut-slot"></div>
+              <div id="studioEntityBars" class="entity-bars"></div>
+            </div>
           </div>
         </div>
 
-        <div class="panel">
-          <div class="panel-heading-row">
-            <div>
-              <h3>Top Recurring Entity Terms</h3>
-              <p class="muted-sub">Click any term to inspect matching annotated sentences in Workspace.</p>
-            </div>
+        <div class="panel panel-framed">
+          <div class="panel-bar-teal">
+            <h3>Top Recurring Entity Terms</h3>
           </div>
-          <div id="studioTopMentions"></div>
+          <div class="panel-body">
+            <p class="muted-sub" style="margin:0 0 14px;">Click any term to inspect matching annotated sentences in Workspace.</p>
+            <div id="studioTopMentions"></div>
+          </div>
         </div>
 
-        <div class="panel">
-          <div class="panel-heading-row">
-            <div>
-              <h3>Publication Timeline &amp; Document Density</h3>
-              <p class="muted-sub">Total entity mentions compared against annotated glycan sentences.</p>
-            </div>
+        <div class="panel panel-framed">
+          <div class="panel-bar-teal">
+            <h3>Publication Timeline &amp; Document Density</h3>
           </div>
-          <div id="studioTrendChart"></div>
+          <div class="panel-body">
+            <p class="muted-sub" style="margin:0 0 14px;">Total entity mentions compared against annotated glycan sentences.</p>
+            <div id="studioTrendChart"></div>
+          </div>
         </div>
 
-        <div class="panel viz-studio-wide">
-          <div class="panel-heading-row">
-            <div>
-              <h3>Paper × Entity Co-Occurrence Matrix</h3>
-              <p class="muted-sub">Discrete mention density across top annotated articles. Click any cell to inspect that paper and entity class.</p>
-            </div>
+        <div class="panel panel-framed viz-studio-wide">
+          <div class="panel-bar-teal">
+            <h3>Paper × Entity Co-Occurrence Matrix</h3>
           </div>
-          <div id="studioHeatmap"></div>
+          <div class="panel-body">
+            <p class="muted-sub" style="margin:0 0 14px;">Discrete mention density across top annotated articles. Click any cell to inspect that paper and entity class.</p>
+            <div id="studioHeatmap"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -432,7 +434,7 @@
           <div class="meta-line">Instant browser-side NER inspection on any biomedical or glycobiology sentence.</div>
         </div>
         <div class="workspace-header-actions">
-          <button id="quickExportJsonBtn" class="btn btn-outline btn-sm" type="button">Export Span JSON</button>
+          <button id="quickExportJsonBtn" class="btn btn-charcoal btn-sm" type="button">Export Span JSON</button>
         </div>
       </div>
 
@@ -464,7 +466,7 @@
         </div>
         <div class="workspace-header-actions">
           <button id="downloadAllHistoryZipBtn" class="btn btn-primary btn-sm" type="button" disabled>Download All (.zip)</button>
-          <button id="clearHistoryBtn" class="btn btn-outline btn-sm" type="button">Clear History</button>
+          <button id="clearHistoryBtn" class="btn btn-charcoal btn-sm" type="button">Clear History</button>
         </div>
       </div>
 

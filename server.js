@@ -13,6 +13,7 @@ app.use("/js", express.static(path.join(ROOT_DIR, "js")));
 app.use("/vendor", express.static(path.join(ROOT_DIR, "vendor")));
 app.use("/config", express.static(path.join(ROOT_DIR, "config")));
 app.use("/sample_data", express.static(path.join(ROOT_DIR, "sample_data")));
+app.use("/src/assets", express.static(path.join(ROOT_DIR, "src", "assets")));
 
 app.get("/styles.css", (_req, res) => {
   res.sendFile(path.join(ROOT_DIR, "styles.css"));

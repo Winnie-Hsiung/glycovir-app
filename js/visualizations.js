@@ -147,17 +147,17 @@
     });
 
     function heatFill(val) {
-      if (!val) return "#F8FAFC";
+      if (!val) return "#F7F8F8";
       const ratio = val / maxCell;
-      if (ratio <= 0.25) return "#CCFBF1";
-      if (ratio <= 0.5) return "#5EEAD4";
-      if (ratio <= 0.75) return "#0D9488";
-      return "#134E4A";
+      if (ratio <= 0.25) return "#D2ECEA";
+      if (ratio <= 0.5) return "#6BC0BC";
+      if (ratio <= 0.75) return "#13807A";
+      return "#0A4A46";
     }
 
     function heatText(val) {
-      if (!val) return "#CBD5E1";
-      return val / maxCell > 0.5 ? "#FFFFFF" : "#0F172A";
+      if (!val) return "#C2C8C8";
+      return val / maxCell > 0.5 ? "#FFFFFF" : "#222525";
     }
 
     const colHeaders = labels
@@ -213,11 +213,11 @@
       </div>
       <div class="hm-legend">
         <span class="hm-legend-label">Mention density:</span>
-        <span class="hm-step"><i style="background:#F8FAFC;border:1px solid #E2E8F0;"></i>0</span>
-        <span class="hm-step"><i style="background:#CCFBF1;"></i>1</span>
-        <span class="hm-step"><i style="background:#5EEAD4;"></i>${midVal}</span>
-        <span class="hm-step"><i style="background:#0D9488;"></i>${Math.max(midVal + 1, Math.round(maxCell * 0.75))}</span>
-        <span class="hm-step"><i style="background:#134E4A;"></i>${maxCell}</span>
+        <span class="hm-step"><i style="background:#F7F8F8;border:1px solid #DCDFE0;"></i>0</span>
+        <span class="hm-step"><i style="background:#D2ECEA;"></i>1</span>
+        <span class="hm-step"><i style="background:#6BC0BC;"></i>${midVal}</span>
+        <span class="hm-step"><i style="background:#13807A;"></i>${Math.max(midVal + 1, Math.round(maxCell * 0.75))}</span>
+        <span class="hm-step"><i style="background:#0A4A46;"></i>${maxCell}</span>
         <span class="hm-legend-hint">Click any populated cell to filter sentences below</span>
       </div>
     `;
@@ -387,8 +387,8 @@
           : `${d.fullKey}: ${d.entities} entities in ${d.sentences} sentence(s) — ${d.title || ""}`;
         return `
           <g class="trend-col" data-filter="${esc(filterVal)}" role="button" tabindex="0">
-            <rect x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="#0F766E" opacity="0.88" class="trend-bar" />
-            <circle cx="${cx.toFixed(1)}" cy="${sentY.toFixed(1)}" r="3.5" fill="#1E3A5F" stroke="#FFFFFF" stroke-width="1.2" />
+            <rect x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="#13807A" opacity="0.9" class="trend-bar" />
+            <circle cx="${cx.toFixed(1)}" cy="${sentY.toFixed(1)}" r="3.5" fill="#4E5454" stroke="#FFFFFF" stroke-width="1.2" />
             <text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" class="trend-val">${d.entities}</text>
             <text x="${cx.toFixed(1)}" y="${height - 14}" text-anchor="middle" class="viz-axis-tick">${esc(truncate(d.key, 9))}</text>
             <title>${esc(tip)}</title>
@@ -448,9 +448,10 @@
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="100%" height="100%" fill="#FFFFFF" />
-  <text x="24" y="34" font-family="Fraunces, Georgia, serif" font-size="20" font-weight="700" fill="#0F172A">GlycoVir Entity Distribution</text>
-  <text x="24" y="54" font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#64748B">${esc(truncate(querySummary || "Glycan Literature Annotation", 92))} · Total Mentions: ${total}</text>
-  <line x1="24" y1="68" x2="${width - 24}" y2="68" stroke="#E2E8F0" stroke-width="1" />
+  <rect width="100%" height="58" fill="#13807A" />
+  <text x="24" y="31" font-family="IBM Plex Sans, Arial, sans-serif" font-size="18" font-weight="500" fill="#FFFFFF">GlycoVir Entity Distribution</text>
+  <text x="24" y="49" font-family="IBM Plex Sans, Arial, sans-serif" font-size="11.5" fill="#D2ECEA">${esc(truncate(querySummary || "Glycan Literature Annotation", 92))} · Total Mentions: ${total}</text>
+  <line x1="24" y1="68" x2="${width - 24}" y2="68" stroke="#DCDFE0" stroke-width="1" />
   ${rows}
 </svg>`;
     return new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
