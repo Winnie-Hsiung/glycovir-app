@@ -1,0 +1,5 @@
+H5N1 influenza A virus hemagglutinin (HA) with Q226L and G228S substitutions exhibits a marked shift in receptor-binding specificity from avian α2-3-linked sialic acid (Neu5Acα2-3Galβ1-4GlcNAc) toward human α2-6-linked sialoglycans (Neu5Acα2-6Galβ1-4GlcNAc).
+Acquisition of N-glycosylation at Asn158 and Asn169 on the globular head of H3N2 HA creates a glycan shield that modulates antibody neutralization while preserving avidity for extended poly-LacNAc α2,6-linked N-glycans.
+The H275Y mutation in H1N1 neuraminidase (NA) reduces susceptibility to oseltamivir and peramivir without compromising sialic acid cleavage or ferret transmission.
+Glycan microarray profiling revealed that bovine and avian H5N1 clades bind fucosylated α2-3 sialyl Lewis X oligosaccharides (Neu5Acα2-3Galβ1-4(Fucα1-3)GlcNAc), whereas human-adapted H1N1 preferentially recognizes LSTc.
+Sulfation and fucosylation of N-linked oligosaccharides on influenza A virus hemagglutinin influence host tropism across chicken, duck, swine, and human respiratory epithelium.

@@ -1,0 +1,290 @@
+[
+  {
+    "id": 136,
+    "text": "MUTATION",
+    "prefixKey": null,
+    "suffixKey": "a",
+    "backgroundColor": "#E74C3C",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 137,
+    "text": "IAV_SUBTYPE",
+    "prefixKey": null,
+    "suffixKey": "b",
+    "backgroundColor": "#8E44AD",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 138,
+    "text": "IAV_PROTEIN",
+    "prefixKey": null,
+    "suffixKey": "c",
+    "backgroundColor": "#2980B9",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 139,
+    "text": "GLYCAN",
+    "prefixKey": null,
+    "suffixKey": "d",
+    "backgroundColor": "#27AE60",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 140,
+    "text": "GLYCAN_CHAIN",
+    "prefixKey": null,
+    "suffixKey": "e",
+    "backgroundColor": "#1ABC9C",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 141,
+    "text": "AMINO_ACID",
+    "prefixKey": null,
+    "suffixKey": "f",
+    "backgroundColor": "#F39C12",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 142,
+    "text": "HOST",
+    "prefixKey": null,
+    "suffixKey": "g",
+    "backgroundColor": "#D35400",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 143,
+    "text": "VIRUS",
+    "prefixKey": null,
+    "suffixKey": "h",
+    "backgroundColor": "#C0392B",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 144,
+    "text": "DRUG",
+    "prefixKey": null,
+    "suffixKey": "i",
+    "backgroundColor": "#7F8C8D",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 145,
+    "text": "RECEPTOR",
+    "prefixKey": null,
+    "suffixKey": "j",
+    "backgroundColor": "#16A085",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 146,
+    "text": "GLYCOSIDIC_LINKAGE",
+    "prefixKey": null,
+    "suffixKey": "k",
+    "backgroundColor": "#F1C40F",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 147,
+    "text": "sialic acid",
+    "prefixKey": null,
+    "suffixKey": "l",
+    "backgroundColor": "#CE1E59",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 148,
+    "text": "\"_2,6\"",
+    "prefixKey": null,
+    "suffixKey": "m",
+    "backgroundColor": "#DE57A7",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 149,
+    "text": "\"_2,3\"",
+    "prefixKey": null,
+    "suffixKey": "n",
+    "backgroundColor": "#A66CE9",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 150,
+    "text": "Sia",
+    "prefixKey": null,
+    "suffixKey": "o",
+    "backgroundColor": "#69CB73",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 151,
+    "text": "H1",
+    "prefixKey": null,
+    "suffixKey": "p",
+    "backgroundColor": "#F15B8E",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 152,
+    "text": "H2",
+    "prefixKey": null,
+    "suffixKey": "q",
+    "backgroundColor": "#9C9188",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 153,
+    "text": "H3",
+    "prefixKey": null,
+    "suffixKey": "r",
+    "backgroundColor": "#9C5D72",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 154,
+    "text": "H4",
+    "prefixKey": null,
+    "suffixKey": "s",
+    "backgroundColor": "#B5F24A",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 155,
+    "text": "H5",
+    "prefixKey": null,
+    "suffixKey": "t",
+    "backgroundColor": "#229109",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 156,
+    "text": "H6",
+    "prefixKey": null,
+    "suffixKey": "u",
+    "backgroundColor": "#243C5E",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 157,
+    "text": "H7",
+    "prefixKey": null,
+    "suffixKey": "v",
+    "backgroundColor": "#CBB53A",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 158,
+    "text": "H8",
+    "prefixKey": null,
+    "suffixKey": "w",
+    "backgroundColor": "#97CBD4",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 159,
+    "text": "H9",
+    "prefixKey": null,
+    "suffixKey": "x",
+    "backgroundColor": "#232DA0",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 160,
+    "text": "H10",
+    "prefixKey": null,
+    "suffixKey": "y",
+    "backgroundColor": "#4EFE38",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 161,
+    "text": "H11",
+    "prefixKey": null,
+    "suffixKey": "z",
+    "backgroundColor": "#9496BE",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 162,
+    "text": "H12",
+    "prefixKey": null,
+    "suffixKey": "0",
+    "backgroundColor": "#8B819C",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 163,
+    "text": "H13",
+    "prefixKey": null,
+    "suffixKey": "1",
+    "backgroundColor": "#15761E",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 164,
+    "text": "H14",
+    "prefixKey": null,
+    "suffixKey": "2",
+    "backgroundColor": "#F7DD82",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 165,
+    "text": "H15",
+    "prefixKey": null,
+    "suffixKey": "3",
+    "backgroundColor": "#D3B35C",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 166,
+    "text": "H16",
+    "prefixKey": null,
+    "suffixKey": "4",
+    "backgroundColor": "#DC2980",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 167,
+    "text": "H17",
+    "prefixKey": null,
+    "suffixKey": "5",
+    "backgroundColor": "#5BCF2D",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 168,
+    "text": "H18",
+    "prefixKey": null,
+    "suffixKey": "6",
+    "backgroundColor": "#086496",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 169,
+    "text": "binding site",
+    "prefixKey": null,
+    "suffixKey": "7",
+    "backgroundColor": "#715165",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 170,
+    "text": "substitution",
+    "prefixKey": null,
+    "suffixKey": "8",
+    "backgroundColor": "#7A17C6",
+    "textColor": "#ffffff"
+  },
+  {
+    "id": 171,
+    "text": "receptor",
+    "prefixKey": null,
+    "suffixKey": "9",
+    "backgroundColor": "#50BF0E",
+    "textColor": "#ffffff"
+  }
+]

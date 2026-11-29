@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GlycoVir — Glycan Literature Search &amp; Annotation Studio</title>
+  <meta name="description" content="Search PubMed &amp; PMC articles by keywords, annotate glycan-related sentences using the GlycoVir annotation profile, and export formatted 5-sheet Excel workbooks directly in your browser.">
+  <meta property="og:title" content="GlycoVir — Glycan Literature Search &amp; Annotation Studio">
+  <meta property="og:description" content="Search PubMed &amp; PMC articles by keywords, annotate glycan-related sentences using the GlycoVir annotation profile, and export formatted 5-sheet Excel workbooks directly in your browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230F766E'/><text x='16' y='22' text-anchor='middle' fill='white' font-family='Georgia,serif' font-size='19' font-weight='bold'>G</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Top Navigation (3-Zone Contract) -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#workspaceView" class="brand-wordmark" id="brandHomeLink">GlycoVir</a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <button type="button" class="nav-link active" data-view="pipelineView">Workspace</button>
+        <button type="button" class="nav-link" data-view="vizView">Visualizations</button>
+        <button type="button" class="nav-link" data-view="testerView">Sentence Tester</button>
+        <button type="button" class="nav-link" data-view="historyView">Run History</button>
+      </nav>
+
+      <div class="header-export-wrap" id="headerExportWrap">
+        <button type="button" id="headerExportToggle" class="btn btn-primary btn-header" aria-haspopup="menu" aria-expanded="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export Results</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div id="headerExportMenu" class="export-menu" role="menu" aria-label="Export options">
+          <button type="button" class="export-menu-item primary-item" data-export="xlsx" role="menuitem">
+            <span class="export-item-title">Excel Workbook (.xlsx)</span>
+            <span class="export-item-meta">5 formatted sheets + links</span>
+          </button>
+          <button type="button" class="export-menu-item" data-export="csv" role="menuitem">
+            <span class="export-item-title">Entity Table (.csv)</span>
+            <span class="export-item-meta">Flat mention table</span>
+          </button>
+          <button type="button" class="export-menu-item" data-export="jsonl" role="menuitem">
+            <span class="export-item-title">Doccano Annotations (.jsonl)</span>
+            <span class="export-item-meta">Character-offset spans</span>
+          </button>
+          <button type="button" class="export-menu-item" data-export="html" role="menuitem">
+            <span class="export-item-title">Highlighted Report (.html)</span>
+            <span class="export-item-meta">Standalone readable view</span>
+          </button>
+          <button type="button" class="export-menu-item" data-export="svg" role="menuitem">
+            <span class="export-item-title">Distribution Chart (.svg)</span>
+            <span class="export-item-meta">Vector figure for papers</span>
+          </button>
+          <button type="button" class="export-menu-item" data-export="summary" role="menuitem">
+            <span class="export-item-title">Run Summary (.json)</span>
+            <span class="export-item-meta">Counts &amp; pipeline metadata</span>
+          </button>
+          <div class="export-menu-divider" role="separator"></div>
+          <button type="button" class="export-menu-item" data-export="profile" role="menuitem">
+            <span class="export-item-title">Doccano Label Profile (.json)</span>
+            <span class="export-item-meta">Current 36-label schema</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- VIEW 1: ASYMMETRIC SPLIT WORKSPACE                             -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <section id="pipelineView" class="section-view active">
+      <div class="workspace-header">
+        <div>
+          <h1 class="page-title">Glycan Literature Search &amp; Annotation</h1>
+          <div class="meta-line" id="workspaceMetaLine">
+            <span id="engineStatusText">Browser NER Engine</span>
+            <span aria-hidden="true">·</span>
+            <span id="profileStatusText">36-label GlycoVir Profile (11 active)</span>
+            <span aria-hidden="true">·</span>
+            <span>PubMed &amp; PMC Open Access</span>
+          </div>
+        </div>
+        <div class="workspace-header-actions">
+          <button id="runDemoSampleBtn" class="btn btn-outline btn-sm" type="button">Load Sample Corpus</button>
+          <button id="downloadProfileBtn" class="btn btn-outline btn-sm" type="button">Download Profile JSON</button>
+        </div>
+      </div>
+
+      <div class="split-workspace">
+        <!-- LEFT CONTROL & QUERY COLUMN -->
+        <aside class="control-column" aria-label="Search and annotation parameters">
+          <div class="panel">
+            <div class="panel-heading">
+              <h2>Query &amp; Input Source</h2>
+            </div>
+
+            <div class="segmented-control" role="tablist" aria-label="Article source">
+              <button type="button" class="source-btn active" data-source="pubmed" role="tab" aria-selected="true">PubMed</button>
+              <button type="button" class="source-btn" data-source="pubmed_pmc" role="tab" aria-selected="false">PubMed + PMC</button>
+              <button type="button" class="source-btn" data-source="custom_text" role="tab" aria-selected="false">Upload / Paste</button>
+            </div>
+
+            <!-- PubMed / PMC Query Panel -->
+            <div id="queryPanel">
+              <div class="field">
+                <label for="queryInput">PubMed Keywords <span class="label-hint">(one query per line)</span></label>
+                <textarea id="queryInput" rows="3" placeholder="e.g. influenza virus hemagglutinin sialic acid glycan binding"></textarea>
+                <div class="preset-label">Quick query presets</div>
+                <div id="presetChips" class="preset-wrap"></div>
+              </div>
+            </div>
+
+            <!-- Upload / Paste Text Panel -->
+            <div id="customTextPanel" style="display:none;">
+              <div class="field">
+                <label for="articleFileInput">Upload <span class="mono">.txt</span> or <span class="mono">.jsonl</span> File</label>
+                <input type="file" id="articleFileInput" accept=".txt,.jsonl,.json">
+                <div class="field-hint">Processed locally in your browser.</div>
+              </div>
+              <div class="field">
+                <label for="customFilenameInput">Document Label</label>
+                <input type="text" id="customFilenameInput" value="pasted_article.txt">
+              </div>
+              <div class="field">
+                <div class="field-row-between">
+                  <label for="customTextInput">Paste Abstracts or Text</label>
+                  <button type="button" id="loadSampleTextBtn" class="text-action-btn">Insert sample text</button>
+                </div>
+                <textarea id="customTextInput" rows="5" placeholder="Paste abstracts mentioning glycans, sialic acid, N-glycosylation, Neu5Acα2-3Gal, H5N1, mutations…"></textarea>
+              </div>
+            </div>
+
+            <div class="panel-divider"></div>
+
+            <!-- Compact Parameter Grid -->
+            <div class="param-grid">
+              <div class="field" id="maxPapersField">
+                <label for="maxPapersInput">Max Papers / Query</label>
+                <input type="number" id="maxPapersInput" value="15" min="1" max="200">
+              </div>
+              <div class="field">
+                <label for="maxSentencesInput">Sentence Cap</label>
+                <input type="number" id="maxSentencesInput" value="1500" min="10" max="10000">
+              </div>
+            </div>
+
+            <div class="param-grid" id="yearRow">
+              <div class="field">
+                <label for="yearFromInput">Year From</label>
+                <input type="number" id="yearFromInput" placeholder="e.g. 2018" min="1950" max="2030">
+              </div>
+              <div class="field">
+                <label for="yearToInput">Year To</label>
+                <input type="number" id="yearToInput" placeholder="e.g. 2026" min="1950" max="2030">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="engineSelect">Annotation Engine</label>
+              <select id="engineSelect">
+                <option value="browser_profile" selected>GlycoVir Profile (Browser)</option>
+                <option value="local_hybrid" id="optLocalHybrid" disabled>Hybrid: BiLSTM-CRF + Profile (local server)</option>
+                <option value="local_bilstm" id="optLocalBilstm" disabled>BiLSTM-CRF Only (local server)</option>
+              </select>
+            </div>
+
+            <div class="field" id="emailField">
+              <label for="emailInput">NCBI Email <span class="label-hint">(optional)</span></label>
+              <input type="email" id="emailInput" placeholder="researcher@institution.edu">
+            </div>
+
+            <!-- Toggles -->
+            <div class="toggles-stack">
+              <label class="toggle-item" title="Keep only sentences mentioning glycans, sialic acid, glycosylation, or receptor linkages">
+                <input type="checkbox" id="glycanOnlyToggle" checked>
+                <span>Glycan-related sentences only</span>
+              </label>
+              <label class="toggle-item" title="Also match the 25 additional keyword labels from the Doccano profile (H1-H18, _2,3, _2,6, binding site, etc.)">
+                <input type="checkbox" id="doccanoKeywordsToggle">
+                <span>Include Doccano keyword labels (H1–H18, _2,3, _2,6)</span>
+              </label>
+            </div>
+
+            <div class="panel-divider"></div>
+
+            <!-- Label Profile Selector -->
+            <details class="profile-accordion" open>
+              <summary class="profile-summary">
+                <span>Annotation Labels</span>
+                <span id="profileSourceText" class="profile-summary-meta">11 of 36 active</span>
+              </summary>
+              <div class="profile-controls">
+                <button type="button" class="text-action-btn" id="selectCoreBtn">Core 11</button>
+                <span aria-hidden="true" class="sep">/</span>
+                <button type="button" class="text-action-btn" id="selectAllLabelsBtn">All 36</button>
+                <span aria-hidden="true" class="sep">/</span>
+                <label class="text-action-btn" style="cursor:pointer;">
+                  Upload JSON
+                  <input type="file" id="profileUploadInput" accept=".json" style="display:none;">
+                </label>
+              </div>
+              <div id="profileChips" class="profile-chips"></div>
+            </details>
+
+            <div class="control-footer">
+              <button id="runPipelineBtn" class="btn btn-primary btn-block" type="button">
+                Search &amp; Annotate
+              </button>
+              <div id="formError" class="error-banner" role="alert"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT ANALYTICAL & VISUALIZATION STAGE -->
+        <div class="stage-column">
+          <!-- Progress Panel -->
+          <div id="progressCard" class="panel progress-card">
+            <div class="panel-heading-row">
+              <div>
+                <h3 id="progressTitle">Running GlycoVir Pipeline</h3>
+                <p id="progressStage" class="muted-sub">Initializing…</p>
+              </div>
+              <span id="progressPct" class="mono progress-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-bar"></div>
+            </div>
+            <div id="logBox" class="log-box"></div>
+            <div id="jobError" class="error-banner" role="alert"></div>
+          </div>
+
+          <!-- Results Dashboard -->
+          <div id="resultsSection" class="results-section">
+            <!-- Results Header & Direct Export Action Bar -->
+            <div class="panel results-export-bar">
+              <div class="results-export-info">
+                <div class="results-title-row">
+                  <h2 id="resultDatasetTitle">Annotation Results</h2>
+                  <span id="sampleDataNotice" class="dataset-tag"></span>
+                </div>
+                <p id="resultSummarySubtitle" class="meta-line-sm">Formatted 5-sheet Excel workbook and interactive analytics ready.</p>
+              </div>
+              <div class="export-action-group">
+                <button id="dlExcelBtn" class="btn btn-primary" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>Export Excel (.xlsx)</span>
+                </button>
+                <div class="export-secondary-btns">
+                  <button id="dlCsvBtn" class="btn btn-outline btn-sm" type="button">CSV</button>
+                  <button id="dlJsonlBtn" class="btn btn-outline btn-sm" type="button">JSONL</button>
+                  <button id="dlHtmlBtn" class="btn btn-outline btn-sm" type="button">HTML</button>
+                  <button id="dlChartSvgBtn" class="btn btn-outline btn-sm" type="button">Chart SVG</button>
+                  <button id="dlSummaryBtn" class="btn btn-outline btn-sm" type="button">JSON</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4-Column Precision KPI Strip -->
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Papers Annotated</div>
+                <div class="kpi-val-row">
+                  <span id="kpiPapers" class="kpi-value mono">0</span>
+                  <span class="kpi-unit">docs</span>
+                </div>
+                <div id="kpiPapersSub" class="kpi-sub">0 retrieved</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Glycan Sentences</div>
+                <div class="kpi-val-row">
+                  <span id="kpiSentences" class="kpi-value mono">0</span>
+                  <span class="kpi-unit">sents</span>
+                </div>
+                <div id="kpiSentencesSub" class="kpi-sub">0 scanned</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Entity Mentions</div>
+                <div class="kpi-val-row">
+                  <span id="kpiEntities" class="kpi-value mono">0</span>
+                  <span class="kpi-unit">spans</span>
+                </div>
+                <div id="kpiEntitiesSub" class="kpi-sub">0 categories</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Unique Terms</div>
+                <div class="kpi-val-row">
+                  <span id="kpiUnique" class="kpi-value mono">0</span>
+                  <span class="kpi-unit">terms</span>
+                </div>
+                <div id="kpiUniqueSub" class="kpi-sub">Distinct label + text pairs</div>
+              </div>
+            </div>
+
+            <!-- Interactive Visualizations Panel -->
+            <div class="panel viz-overview-panel">
+              <div class="panel-heading-row">
+                <div>
+                  <h3>Entity Distribution &amp; Visual Analytics</h3>
+                  <p class="muted-sub">Click any category slice, bar, or term to cross-filter the annotated sentences and tables below.</p>
+                </div>
+                <div class="viz-header-controls">
+                  <button id="clearLabelFilterBtn" class="btn btn-outline btn-sm" style="display:none;" type="button">Clear Filter</button>
+                  <button id="openFullVizBtn" class="btn btn-outline btn-sm" type="button">Expand Visualizations</button>
+                </div>
+              </div>
+
+              <div class="viz-split-grid">
+                <div class="viz-pane">
+                  <div class="viz-pane-header">
+                    <span class="viz-pane-title">Category Breakdown</span>
+                    <span class="viz-pane-hint">Click to filter</span>
+                  </div>
+                  <div class="donut-and-bars">
+                    <div id="homeDonutChart" class="donut-slot"></div>
+                    <div id="entityBars" class="entity-bars"></div>
+                  </div>
+                </div>
+
+                <div class="viz-pane">
+                  <div class="viz-pane-header">
+                    <span class="viz-pane-title" id="secondaryVizTitle">Top Entity Mentions</span>
+                    <div class="mini-seg" role="tablist" aria-label="Secondary visualization">
+                      <button type="button" class="mini-seg-btn active" data-chart="lollipop">Top Terms</button>
+                      <button type="button" class="mini-seg-btn" data-chart="trend">Density</button>
+                      <button type="button" class="mini-seg-btn" data-chart="heatmap">Matrix</button>
+                    </div>
+                  </div>
+                  <div id="homeSecondaryChart" class="secondary-chart-slot"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabbed Results Explorer -->
+            <div class="panel">
+              <div class="explorer-header-row">
+                <div class="explorer-tabs" role="tablist">
+                  <button type="button" class="explorer-tab active" data-tab="sentencesPane">Highlighted Sentences</button>
+                  <button type="button" class="explorer-tab" data-tab="papersPane">Per-Paper Breakdown</button>
+                  <button type="button" class="explorer-tab" data-tab="freqPane">Entity Frequency</button>
+                  <button type="button" class="explorer-tab" data-tab="allAnnPane">All Annotations</button>
+                </div>
+                <div class="filter-toolbar">
+                  <input type="text" id="resultSearchInput" placeholder="Filter PMID, glycan code, mutation…">
+                  <button type="button" id="clearSearchBtn" class="text-action-btn" style="display:none;">Reset</button>
+                </div>
+              </div>
+              <div id="activeFilterNote" class="active-filter-note"></div>
+
+              <div id="sentencesPane" class="explorer-pane active"></div>
+              <div id="papersPane" class="explorer-pane"></div>
+              <div id="freqPane" class="explorer-pane"></div>
+              <div id="allAnnPane" class="explorer-pane"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- VIEW 2: FULL VISUALIZATION STUDIO                              -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <section id="vizView" class="section-view">
+      <div class="workspace-header">
+        <div>
+          <h1 class="page-title">Annotation Visualization Studio</h1>
+          <div class="meta-line" id="vizStudioMeta">Interactive breakdown of entity categories, recurring glycan mentions, document density, and paper × label co-occurrence.</div>
+        </div>
+        <div class="workspace-header-actions">
+          <button id="vizClearFilterBtn" class="btn btn-outline btn-sm" style="display:none;" type="button">Clear Active Filter</button>
+          <button id="vizExportSvgBtn" class="btn btn-outline btn-sm" type="button">Download Chart SVG</button>
+          <button id="vizExportExcelBtn" class="btn btn-primary btn-sm" type="button">Export Excel (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="viz-studio-grid">
+        <div class="panel">
+          <div class="panel-heading-row">
+            <div>
+              <h3>Category Proportions</h3>
+              <p class="muted-sub">Relative share of detected biological and glycan entity classes.</p>
+            </div>
+          </div>
+          <div class="donut-and-bars">
+            <div id="studioDonutChart" class="donut-slot"></div>
+            <div id="studioEntityBars" class="entity-bars"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading-row">
+            <div>
+              <h3>Top Recurring Entity Terms</h3>
+              <p class="muted-sub">Click any term to inspect matching annotated sentences in Workspace.</p>
+            </div>
+          </div>
+          <div id="studioTopMentions"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading-row">
+            <div>
+              <h3>Publication Timeline &amp; Document Density</h3>
+              <p class="muted-sub">Total entity mentions compared against annotated glycan sentences.</p>
+            </div>
+          </div>
+          <div id="studioTrendChart"></div>
+        </div>
+
+        <div class="panel viz-studio-wide">
+          <div class="panel-heading-row">
+            <div>
+              <h3>Paper × Entity Co-Occurrence Matrix</h3>
+              <p class="muted-sub">Discrete mention density across top annotated articles. Click any cell to inspect that paper and entity class.</p>
+            </div>
+          </div>
+          <div id="studioHeatmap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- VIEW 3: QUICK SENTENCE TESTER                                  -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <section id="testerView" class="section-view">
+      <div class="workspace-header">
+        <div>
+          <h1 class="page-title">Live Glycan Sentence Tester</h1>
+          <div class="meta-line">Instant browser-side NER inspection on any biomedical or glycobiology sentence.</div>
+        </div>
+        <div class="workspace-header-actions">
+          <button id="quickExportJsonBtn" class="btn btn-outline btn-sm" type="button">Export Span JSON</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="field">
+          <label for="quickTextInput">Biomedical Sentence</label>
+          <textarea id="quickTextInput" rows="4"></textarea>
+          <div class="preset-label">Sample sentences</div>
+          <div id="quickSamples" class="preset-wrap"></div>
+        </div>
+
+        <div class="actions-bar-end">
+          <button id="quickRunBtn" class="btn btn-primary" type="button">Annotate Sentence</button>
+        </div>
+
+        <div id="quickOutput" class="quick-output"></div>
+        <div id="quickTableWrap" style="margin-top:16px;"></div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- VIEW 4: RECENT BROWSER RUNS                                    -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <section id="historyView" class="section-view">
+      <div class="workspace-header">
+        <div>
+          <h1 class="page-title">Recent Annotation Runs</h1>
+          <div class="meta-line">Saved locally in your browser so you can re-open visualizations or re-export Excel workbooks anytime.</div>
+        </div>
+        <div class="workspace-header-actions">
+          <button id="downloadAllHistoryZipBtn" class="btn btn-primary btn-sm" type="button" disabled>Download All (.zip)</button>
+          <button id="clearHistoryBtn" class="btn btn-outline btn-sm" type="button">Clear History</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span><strong>GlycoVir</strong> · Glycobiology &amp; Influenza A Virus Literature Annotation Studio</span>
+    <span>Direct client-side PubMed &amp; PMC search · Zero login required</span>
+  </footer>
+
+  <!-- Non-blocking Export / Action Toast -->
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
+
+  <!-- Bundled libraries & modules -->
+  <script src="js/auth_config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="vendor/exceljs.min.js"></script>
+  <script src="js/profile_data.js"></script>
+  <script src="js/ner_engine.js"></script>
+  <script src="js/pubmed_client.js"></script>
+  <script src="js/excel_exporter.js"></script>
+  <script src="js/visualizations.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

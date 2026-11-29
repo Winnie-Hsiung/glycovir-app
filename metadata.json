@@ -1,0 +1,5 @@
+{
+  "name": "GlycoVir — Glycan Literature Search & Annotation Studio",
+  "description": "Search PubMed & PMC articles by keywords, annotate glycan-related sentences using the GlycoVir annotation profile, and export formatted 5-sheet Excel workbooks directly in your browser.",
+  "requestFramePermissions": []
+}

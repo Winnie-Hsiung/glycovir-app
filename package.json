@@ -1,0 +1,15 @@
+{
+  "name": "glycovir-app",
+  "version": "2.0.0",
+  "private": true,
+  "description": "GlycoVir — Glycan Literature Search & Annotation Studio",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check js/app.js && node --check js/auth.js && node --check js/auth_config.js && node --check js/excel_exporter.js && node --check js/ner_engine.js && node --check js/profile_data.js && node --check js/pubmed_client.js && node --check js/visualizations.js",
+    "lint": "node --check server.js && node --check js/app.js && node --check js/auth.js && node --check js/auth_config.js && node --check js/excel_exporter.js && node --check js/ner_engine.js && node --check js/profile_data.js && node --check js/pubmed_client.js && node --check js/visualizations.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
