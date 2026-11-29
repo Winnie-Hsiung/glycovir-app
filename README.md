@@ -11,7 +11,7 @@ Runs live on **GitHub Pages** *and* locally on any computer simply by downloadin
 ### Option 1: Open Live on GitHub Pages
 Once published to GitHub Pages, users can visit:
 ```
-https://Winnie-Hsiung.github.io/glycovir-app-v.2/
+https://Winnie-Hsiung.github.io/glycovir-app/
 ```
 No installation, no Python, no backend required.
 
