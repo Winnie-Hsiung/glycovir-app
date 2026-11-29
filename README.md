@@ -83,7 +83,9 @@ GlycoVir_Web_Release/
 
 ## Author & Copyright
 
-Created by **Shih-Yi Winnie Hsiung**.
+Created by **Shih-Yi Winnie Hsiung**. Developed using Google AI Studio.
 
 Copyright (c) 2026 Shih-Yi Winnie Hsiung. Released under the [MIT License](LICENSE).
+
+
 
