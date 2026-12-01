@@ -6,6 +6,21 @@ Runs live on **GitHub Pages** *and* locally on any computer simply by downloadin
 
 ---
 
+## Use Online (GitHub Pages) or Download & Open Locally
+
+### Option 1: Visit Weblink Directly
+
+https://Winnie-Hsiung.github.io/glycovir-app/
+
+No installation, no Python, no backend required.
+
+### Option 2: Download & Run Locally (Zero Install)
+1. Download the repository ZIP from GitHub (**Code → Download ZIP**) and unzip it.
+2. Double-click **`index.html`** — it opens directly in Chrome, Safari, Firefox, or Edge.
+3. Enter keywords (e.g., `influenza virus hemagglutinin sialic acid glycan binding`), click **Search & Annotate → Export Excel**, and download the formatted `.xlsx` workbook!
+
+---
+
 <img width="1521" height="1053" alt="UI_User interface" src="https://github.com/user-attachments/assets/1ea6aff0-be18-44ff-b7bb-600e1de04693" />
 User interface
 
