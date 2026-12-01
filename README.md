@@ -11,12 +11,12 @@ User interface
 
 ---
 
-<img width="1543" height="1054" alt="UI_Highlighted sentence" src="https://github.com/user-attachments/assets/80587ac6-6f20-443a-be7f-edc455e62359" />
+<img width="1523" height="1054" alt="UI_Highlighted sentence" src="https://github.com/user-attachments/assets/6c62ff8b-f2a7-4232-848d-47ac3a99eb5b" />
 Highlighted sentences
 
 ---
 
-<img width="1534" height="1054" alt="UI_Perpaper breakdown" src="https://github.com/user-attachments/assets/5104122f-f5a2-41d9-8371-8842053f0049" />
+<img width="1527" height="1053" alt="UI_Perpaper breakdown" src="https://github.com/user-attachments/assets/2fe6fe5d-4554-4f2b-a1de-fb3b7dc9b736" />
 Per-paper breakdown
 
 ---
