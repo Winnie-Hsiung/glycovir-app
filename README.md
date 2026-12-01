@@ -21,17 +21,17 @@ No installation, no Python, no backend required.
 
 ---
 
-<img width="1521" height="1053" alt="UI_User interface" src="https://github.com/user-attachments/assets/1ea6aff0-be18-44ff-b7bb-600e1de04693" />
+<img width="1521" height="1040" alt="UI_User interface" src="https://github.com/user-attachments/assets/1ea6aff0-be18-44ff-b7bb-600e1de04693" />
 User interface
 
 ---
 
-<img width="1523" height="1054" alt="UI_Highlighted sentence" src="https://github.com/user-attachments/assets/6c62ff8b-f2a7-4232-848d-47ac3a99eb5b" />
+<img width="1521" height="1040" alt="UI_Highlighted sentence" src="https://github.com/user-attachments/assets/6c62ff8b-f2a7-4232-848d-47ac3a99eb5b" />
 Highlighted sentences
 
 ---
 
-<img width="1527" height="1053" alt="UI_Perpaper breakdown" src="https://github.com/user-attachments/assets/2fe6fe5d-4554-4f2b-a1de-fb3b7dc9b736" />
+<img width="1521" height="1040" alt="UI_Perpaper breakdown" src="https://github.com/user-attachments/assets/2fe6fe5d-4554-4f2b-a1de-fb3b7dc9b736" />
 Per-paper breakdown
 
 ---
