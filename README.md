@@ -6,6 +6,21 @@ Runs live on **GitHub Pages** *and* locally on any computer simply by downloadin
 
 ---
 
+<img width="1521" height="1053" alt="UI_User interface" src="https://github.com/user-attachments/assets/1ea6aff0-be18-44ff-b7bb-600e1de04693" />
+User interface
+
+---
+
+<img width="1543" height="1054" alt="UI_Highlighted sentence" src="https://github.com/user-attachments/assets/80587ac6-6f20-443a-be7f-edc455e62359" />
+Highlighted sentences
+
+---
+
+<img width="1534" height="1054" alt="UI_Perpaper breakdown" src="https://github.com/user-attachments/assets/5104122f-f5a2-41d9-8371-8842053f0049" />
+Per-paper breakdown
+
+---
+
 ## Use Online (GitHub Pages) or Download & Open Locally
 
 ### Option 1: Visit Weblink Directly
