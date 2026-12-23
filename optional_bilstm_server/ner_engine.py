@@ -1,9 +1,11 @@
 """
-glycovir_app/ner_engine.py
+ner_engine.py (v2 — Revised Glycan Chain Recognizer & Glycan-Aware BiLSTM-CRF)
 Core NER engine combining:
-  1. Trained BiLSTM-CRF model (loaded from BERT modeling/models/best_bilstm_crf.pt)
-  2. GlycoVir Glycan Annotation Profile regex patterns (from label_keywords.py)
-  3. Doccano label config keyword profile (from Doccano label file_config.json)
+  1. Trained BiLSTM-CRF v2 model (glycan-aware tokeniser, max_word_len=64,
+     preserves exact original character offsets without shattering glycan chains)
+  2. Unified IUPAC/CFG Glycan Annotation Profile regex patterns (linear, branched,
+     Unicode dashes, sulfated, parenthesized linkages, repeating units, compositions)
+  3. Doccano label config keyword profile
 """
 
 from __future__ import annotations
@@ -17,14 +19,14 @@ from typing import Any, Callable
 import torch
 import torch.nn as nn
 
-from config import DEFAULT_CHECKPOINT, CORE_LABELS, load_doccano_profile
+from config import CORE_LABELS, DEFAULT_CHECKPOINT, load_doccano_profile
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-MAX_WORD_LEN = 30
+DEFAULT_MAX_WORD_LEN = 64
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  1. BiLSTM-CRF MODEL ARCHITECTURE (Exact match to best_bilstm_crf.pt)
+#  1. BiLSTM-CRF MODEL ARCHITECTURE
 # ══════════════════════════════════════════════════════════════════════
 
 class CRF(nn.Module):
@@ -112,7 +114,6 @@ class BiLSTM_CRF(nn.Module):
         return self.crf.decode(emit, mask=mask)
 
 
-# ── Model Singleton Cache ─────────────────────────────────────────────
 _MODEL_LOCK = threading.Lock()
 _MODEL_CACHE: dict[str, dict[str, Any]] = {}
 
@@ -132,6 +133,7 @@ def get_model_bundle(checkpoint_path: str | Path | None = None) -> dict[str, Any
         char2idx = ckpt["char2idx"]
         tag2idx = ckpt["tag2idx"]
         idx2tag = ckpt["idx2tag"]
+        max_word_len = int(ckpt.get("max_word_len", 30))
 
         model = BiLSTM_CRF(
             word_vocab=len(word2idx),
@@ -147,6 +149,7 @@ def get_model_bundle(checkpoint_path: str | Path | None = None) -> dict[str, Any
             "char2idx": char2idx,
             "tag2idx": tag2idx,
             "idx2tag": idx2tag,
+            "max_word_len": max_word_len,
             "best_f1": ckpt.get("best_f1"),
             "epoch": ckpt.get("epoch"),
             "checkpoint_path": ckpt_path,
@@ -157,7 +160,6 @@ def get_model_bundle(checkpoint_path: str | Path | None = None) -> dict[str, Any
 
 
 def get_model_status(checkpoint_path: str | Path | None = None) -> dict[str, Any]:
-    """Return metadata about the BiLSTM-CRF checkpoint without failing if absent."""
     ckpt_path = Path(checkpoint_path or DEFAULT_CHECKPOINT)
     if not ckpt_path.exists():
         return {"available": False, "path": str(ckpt_path)}
@@ -175,6 +177,7 @@ def get_model_status(checkpoint_path: str | Path | None = None) -> dict[str, Any
             "vocab_size": len(bundle["word2idx"]),
             "char_vocab_size": len(bundle["char2idx"]),
             "num_tags": len(bundle["tag2idx"]),
+            "max_word_len": bundle["max_word_len"],
             "model_labels": entity_labels,
         }
     except Exception as exc:
@@ -182,63 +185,109 @@ def get_model_status(checkpoint_path: str | Path | None = None) -> dict[str, Any
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  2. GLYCAN ANNOTATION PROFILE PATTERNS
-#     Synced with glycovir/label_keywords.py & Pre-Annotation script
-#     with case-sensitivity preserved where needed to prevent false positives
+#  2. UNIFIED GLYCAN CHAIN GRAMMAR & PROFILE PATTERNS
 # ══════════════════════════════════════════════════════════════════════
 
-# (pattern, flags) tuples per entity category
+_DASH = r"(?:[-–—−‑→,/]|->)"
+_ANOM = r"(?:alpha|beta|[αβßab])"
+
 _MONOSACCHARIDE_CORE = (
-    r"(?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|GlcNAc|GalNAc|ManNAc|FucNAc|MurNAc|MurNGc|"
-    r"GlcA|GalA|ManA|IdoA|GlcN|GalN|ManN|Sia|Neu|Glc|Gal|Man|Fuc|Xyl|Ara|Rib|Rha|Kdn|Kdo|Fru)"
+    r"(?:Neu5,9Ac2|Neu5Ac9Ac|Neu5Ac|Neu5Gc|NeuNAc|NeuNGc|NeuAc|NeuGc|"
+    r"GlcNAc|GalNAc|ManNAc|AllNAc|LAltNAc|GulNAc|LIdoNAc|TalNAc|FucNAc|LFucNAc|LRhaNAc|QuiNAc|MurNAc|MurNGc|"
+    r"HexNAc|LacNAc|GlcNS|GlcN|GalN|ManN|AllN|GulN|TalN|"
+    r"GlcA|GalA|ManA|IdoA|LIdoA|GulA|HexA|dHex|"
+    r"Sia|Neu|Kdn|Kdo|Pse|Leg|Hex|"
+    r"Galf|Galp|Gal|LGal|Manp|Man|Fucp|Fuc|LFuc|Glc|Xyl|Araf|Ara|Ribf|Rib|Rha|LRha|Qui|Fruf|Fru|Hep|Lac)"
 )
+
+_PREFIX_MOD = r"(?:(?:[DL]-|(?:[234689]-O-(?:sulfo|Ac|acetyl|Me|methyl|P)|[234689]S)-))?"
+_LINK_COMPACT = rf"(?:[-–—−‑])?(?:[\(\[]?{_ANOM}?\s*\(?\d\s*{_DASH}\s*\d\)?[\)\]]?|{_ANOM}\d)(?:[-–—−‑])?"
+_MOD_INNER = r"(?:[234689]S|SO3[-–—−]*\d|[234689]-O-(?:sulfo|Ac|Me))"
+_BRANCH_INNER = rf"(?:{_PREFIX_MOD}{_MONOSACCHARIDE_CORE}(?:{_LINK_COMPACT}{_PREFIX_MOD}{_MONOSACCHARIDE_CORE})*(?:{_LINK_COMPACT})?|{_MOD_INNER})"
+_BRANCH_OPT = rf"(?:(?:\({_BRANCH_INNER}\)|\[{_BRANCH_INNER}\])[-–—−‑]?)*"
+
+GLYCAN_CHAIN_PATTERNS: list[tuple[str, int]] = [
+    (
+        rf"\b{_PREFIX_MOD}{_MONOSACCHARIDE_CORE}{_LINK_COMPACT}\({_PREFIX_MOD}{_MONOSACCHARIDE_CORE}"
+        rf"(?:{_LINK_COMPACT}{_PREFIX_MOD}{_MONOSACCHARIDE_CORE})+\)(?:\d+|n)(?![A-Za-z0-9])",
+        0,
+    ),
+    (
+        rf"\b{_PREFIX_MOD}{_MONOSACCHARIDE_CORE}"
+        rf"(?:"
+        rf"(?:{_LINK_COMPACT}{_BRANCH_OPT}{_PREFIX_MOD}{_MONOSACCHARIDE_CORE})"
+        rf"|(?:{_BRANCH_OPT}(?:\({_PREFIX_MOD}{_MONOSACCHARIDE_CORE}(?:{_LINK_COMPACT}{_PREFIX_MOD}{_MONOSACCHARIDE_CORE})*{_LINK_COMPACT}?\)"
+        rf"|\[{_PREFIX_MOD}{_MONOSACCHARIDE_CORE}(?:{_LINK_COMPACT}{_PREFIX_MOD}{_MONOSACCHARIDE_CORE})*{_LINK_COMPACT}?\])[-–—−‑]?{_PREFIX_MOD}{_MONOSACCHARIDE_CORE})"
+        rf")+"
+        rf"(?:[αβß]|b(?![A-Za-z]))?(?![A-Za-z0-9])",
+        0,
+    ),
+    (
+        rf"\b{_PREFIX_MOD}{_MONOSACCHARIDE_CORE}"
+        rf"(?:\s+(?:alpha|beta|[αβß])?\d\s*{_DASH}\s*\d\s+{_PREFIX_MOD}{_MONOSACCHARIDE_CORE})+"
+        rf"(?![A-Za-z0-9])",
+        0,
+    ),
+    (
+        r"\b(?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|NeuNAc|Sia|GlcNAc|GalNAc|Man|Gal|Fuc|Glc)"
+        r"(?:[-–—−‑](?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|NeuNAc|Sia|GlcNAc|GalNAc|Man|Gal|Fuc|Glc)){2,}"
+        r"(?![A-Za-z0-9])",
+        0,
+    ),
+    (
+        r"\b(?=[A-Za-z0-9]*\d)"
+        r"(?:(?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|HexNAc|GlcNAc|GalNAc|dHex|HexA|Hex|Fuc|Man|Gal|Sia)\d+){2,}"
+        r"(?:(?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|HexNAc|GlcNAc|GalNAc|dHex|HexA|Hex|Fuc|Man|Gal|Sia)\d*)*"
+        r"(?![A-Za-z0-9])",
+        0,
+    ),
+    (
+        r"\b(?:α2[-–—−,][36]|alpha[- ]?2[-–—−,][36])[- ]?sialylated\s+(?:N-|O-)?(?:glycans?|oligosaccharides?|LacNAc)\b",
+        re.IGNORECASE,
+    ),
+]
+
+_COMPILED_GLYCAN_CHAINS = [re.compile(p, fl) for p, fl in GLYCAN_CHAIN_PATTERNS]
 
 PROFILE_PATTERNS: dict[str, list[tuple[str, int]]] = {
     "MUTATION": [
-        (r"\b[ACDEFGHIKLMNPQRSTVWY]\d{2,4}[ACDEFGHIKLMNPQRSTVWY]\b", 0),       # K627E, Q226L, H275Y
-        (r"\b[A-Z][a-z]{2}\d{1,4}[A-Z][a-z]{2}\b", 0),                         # Lys627Glu
-        (r"\b(?:HA|NA|PB2|PB1|PA|NP|M1|M2|NS1|NS2|NEP)\d?-[A-Z]\d{1,4}[A-Z]\b", 0),  # PB2-K627E
-        (r"[Δ∆][A-Z]?\d{1,4}(?:-\d{1,4})?", 0),                                # ΔR292, Δ144-146
-        (r"\b\d{2,3}[ACDEFGHIKLMNPQRSTVWY]\b", 0),                             # 627K, 226L
+        (r"\b[ACDEFGHIKLMNPQRSTVWY]\d{2,4}[ACDEFGHIKLMNPQRSTVWY]\b", 0),
+        (r"\b[A-Z][a-z]{2}\d{1,4}[A-Z][a-z]{2}\b", 0),
+        (r"\b(?:HA|NA|PB2|PB1|PA|NP|M1|M2|NS1|NS2|NEP)\d?-[A-Z]\d{1,4}[A-Z]\b", 0),
+        (r"[Δ∆][A-Z]?\d{1,4}(?:[-–]\d{1,4})?", 0),
+        (r"\b\d{2,3}[ACDEFGHIKLMNPQRSTVWY]\b", 0),
     ],
     "IAV_SUBTYPE": [
-        (r"\bH\d{1,2}N\d{1,2}\b", 0),                                          # H1N1, H3N2, H5N1
-        (r"\bA\(H\d{1,2}N\d{1,2}\)(?:pdm09)?\b", 0),                           # A(H1N1)pdm09
+        (r"\bH\d{1,2}N\d{1,2}\b", 0),
+        (r"\bA\(H\d{1,2}N\d{1,2}\)(?:pdm09)?\b", 0),
     ],
     "IAV_PROTEIN": [
         (r"\b(HA[0-2]?|NA|PB2|PB1(?:-F2)?|PA(?:-X)?|NP|M1|M2|NS1|NS2|NEP)\b", 0),
         (r"\b(hemagglutinin|haemagglutinin|neuraminidase|nucleoprotein)\b", re.IGNORECASE),
     ],
+    "GLYCAN_CHAIN": GLYCAN_CHAIN_PATTERNS,
     "GLYCAN": [
-        # Case-sensitive monosaccharide IUPAC codes (avoid matching English 'all', 'man', 'the', 'ara', 'dig')
-        (r"\b(Glc|Galf|Gal|LGal|Man|LAlt|Gul|LIdo|Tal)\b", 0),
+        (r"\b(Glc|Galf|Galp|Gal|LGal|Manp|Man|LAlt|Gul|LIdo|Tal)\b", 0),
         (r"\b(Ribf|Rib|Araf|Ara|LAraf|LAra|Xyl|Lyx)\b", 0),
         (r"\b(Ery|Tho|Hep|Lgro-manHep|gro-manHep)\b", 0),
-        (r"\b(L6dAlt|6dGul|6dTal|Fuc|LFuc|Rha|LRha|Qui|2dGlc|dRib)\b", 0),
+        (r"\b(L6dAlt|6dGul|6dTal|Fucp|Fuc|LFuc|Rha|LRha|Qui|2dGlc|dRib)\b", 0),
         (r"\b(Oli|Tyv|Asc|Abe|Col)\b", 0),
         (r"\b(GlcN|GalN|ManN|AllN|LAltN|GulN|LIdoN|TalN)\b", 0),
-        (r"\b(GlcNAc|GalNAc|ManNAc|AllNAc|LAltNAc|GulNAc|LIdoNAc|TalNAc|FucNAc|LFucNAc|LRhaNAc|QuiNAc|L6dAltNAc|6dTalNAc)\b", 0),
-        (r"\b(GlcA|GalA|ManA|AllA|LAltA|GulA|LGulA|LIdoA|TalA|IdoA)\b", 0),
-        (r"\b(Sia|Neu|Neu5Ac|Neu5Gc|NeuAc|NeuGc|6'-SLN|3'-SLN|6'-SL|3'-SL|SLN|LSTa|LSTb|LSTc)\b", 0),
+        (r"\b(GlcNAc|GalNAc|ManNAc|AllNAc|LAltNAc|GulNAc|LIdoNAc|TalNAc|FucNAc|LFucNAc|LRhaNAc|QuiNAc|L6dAltNAc|6dTalNAc|HexNAc)\b", 0),
+        (r"\b(GlcA|GalA|ManA|AllA|LAltA|GulA|LGulA|LIdoA|TalA|IdoA|HexA)\b", 0),
+        (r"\b(Sia|Neu|Neu5Ac|Neu5Gc|NeuNAc|NeuNGc|NeuAc|NeuGc|Neu5,9Ac2|6'-SLN|3'-SLN|6'-SL|3'-SL|SLN|LSTa|LSTb|LSTc|SLe[xa])\b", 0),
         (r"\b(Ery-ol|Ara-ol|Xyl-ol|Rib-ol|Glc-ol|Gal-ol|Man-ol)\b", 0),
         (r"\b(Fruf|Fru|LSor|Xulf|Sed|MurNAc|MurNGc|Kdo|Kdn|Pse|4eLeg)\b", 0),
-        # Full carbohydrate / glycan names (case-insensitive)
         (r"\b(sialic\s+acids?|N-acetylneuraminic\s+acid|N-glycolylneuraminic\s+acid|neuraminic\s+acid)\b", re.IGNORECASE),
         (r"\b(sialyllactose|sialyllactosamine|sialyloligosaccharides?|sialoglycans?|sialosides?|sialyl\s+Lewis\s+[Xa]|oligosaccharides?|polysaccharides?|monosaccharides?)\b", re.IGNORECASE),
         (r"\b(N-acetylglucosamine|N-acetylgalactosamine|D-galactose|D-mannose|L-fucose|mannose|fucose|galactose|glucosamine|lactosamine|poly-LacNAc|LacNAc)\b", re.IGNORECASE),
         (r"\b(high-mannose|oligomannose|complex-type|hybrid-type)\s+(?:N-)?glycans?\b", re.IGNORECASE),
     ],
-    "GLYCAN_CHAIN": [
-        # Chained monosaccharide formulas such as Neu5Acα2-3Galβ1-4GlcNAc, Neu5Ac2-3Gal1-4GlcNAc, Galβ1-4GlcNAc
-        (rf"\b{_MONOSACCHARIDE_CORE}(?:[\(\[]?[αβab]?\d[-→,]\d[\)\]]?[- ]?{_MONOSACCHARIDE_CORE})+\b", 0),
-        (rf"\b{_MONOSACCHARIDE_CORE}(?:[- ]?\(?[αβ]?\d[-→,]\d\)?)+", 0),
-        (r"\b(?:α2[-,][36]|alpha2[-,][36])[- ]?sialylated\s+(?:N-|O-)?(?:glycans?|oligosaccharides?|LacNAc)\b", re.IGNORECASE),
-    ],
     "GLYCOSIDIC_LINKAGE": [
-        (r"\b[αβ]\s*\d[-→,]\d(?:-linked)?\b", 0),
-        (r"[αβ]\(\d[-→,]\d\)", 0),
+        (r"\b[αβß]\s*\d[-–—−→,]\d(?:-linked)?\b", 0),
+        (r"[αβß]\(\d[-–—−→,]\d\)", 0),
         (r"\(\d→\d\)", 0),
-        (r"\b(?:alpha|beta)[-\s]?\d[-,\s]\d(?:[-\s]linked)?\b", re.IGNORECASE),
+        (r"\b(?:alpha|beta)[-\s]?\d[-–—−,\s]\d(?:[-\s]linked)?\b", re.IGNORECASE),
         (r"\b\d,\d-linked\b", re.IGNORECASE),
         (r"\b\d,\d-glycosidic\b", re.IGNORECASE),
         (r"\bglycosidic\s+(?:bond|linkage)s?\b", re.IGNORECASE),
@@ -263,7 +312,6 @@ PROFILE_PATTERNS: dict[str, list[tuple[str, int]]] = {
         (r"\bsulfat(?:ion|ed)\b", re.IGNORECASE),
     ],
     "AMINO_ACID": [
-        # Case-sensitive 3-letter codes (exclude 'His', 'Pro', 'Met', 'Ala' lowercase collisions)
         (r"\b(Ala|Arg|Asn|Asp|Cys|Gln|Glu|Gly|His|Ile|Leu|Lys|Met|Phe|Pro|Ser|Thr|Trp|Tyr|Val)(?:\d{1,4})?\b", 0),
         (
             r"\b(Alanine|Arginine|Asparagine|Aspartate|Aspartic\s+acid|Cysteine|"
@@ -295,14 +343,27 @@ PROFILE_PATTERNS: dict[str, list[tuple[str, int]]] = {
         ),
     ],
     "RECEPTOR": [
-        (r"\b(?:SA|Sia)[αa]2[-,][36](?:-linked)?\b", 0),
+        (r"\b(?:SA|Sia)[αa]2[-–—−,][36](?:-linked)?\b", 0),
         (r"\b(?:sialic\s+acid|glycan|sialoglycan|human-type|avian-type)\s+receptors?\b", re.IGNORECASE),
         (r"\breceptor[- ]binding\s+(?:site|domain|pocket|specificity|preference|avidity|affinity)s?\b", re.IGNORECASE),
         (r"\bRBS\b", 0),
     ],
 }
 
-# Common English stopwords / junk tokens that the raw BiLSTM-CRF checkpoint occasionally mis-tags
+_LABEL_PRIORITY = {
+    "GLYCAN_CHAIN": 4,
+    "MUTATION": 3,
+    "IAV_SUBTYPE": 3,
+    "GLYCAN": 2,
+    "GLYCOSIDIC_LINKAGE": 2,
+    "RECEPTOR": 2,
+    "IAV_PROTEIN": 2,
+    "AMINO_ACID": 1,
+    "HOST": 1,
+    "VIRUS": 1,
+    "DRUG": 1,
+}
+
 _MODEL_STOPWORDS = {
     "a", "an", "the", "of", "in", "to", "for", "with", "on", "at", "from", "by", "about",
     "as", "into", "like", "through", "after", "over", "between", "out", "against", "during",
@@ -319,32 +380,26 @@ _MODEL_STOPWORDS = {
     "different", "specific", "high", "low", "new", "novel", "two", "three", "one", "first",
     "second", "well", "many", "several", "various", "significant", "significantly",
     "increased", "decreased", "reduced", "enhanced", "associated", "including", "based",
-    "compared", "between", "within", "across", "further", "potential", "present", "previous",
+    "compared", "within", "across", "further", "potential", "present", "previous",
     "recent", "major", "key", "critical", "essential", "known", "unknown", "respectively",
     "cells", "cell", "surface", "protein", "proteins", "virus", "viruses", "viral", "strain",
     "strains", "infection", "infections", "host", "hosts", "binding", "bind", "binds",
     "bound", "recognition", "specificity", "transmission", "adaptation", "evolution",
     "clade", "pathogenicity", "determinants", "susceptibility", "immune", "antibody",
     "antibodies", "vaccine", "vaccines", "neutralizing", "screening", "plasma", "serum",
-    "applied", "technique", "assay", "assays", "model", "models", "structure", "structures",
-    "structural", "molecular", "functional", "mechanisms", "mechanism", "interaction",
-    "interactions", "complex", "complexes", "site", "sites", "region", "regions", "domain",
-    "domains", "residue", "residues", "position", "positions", "mutation", "mutations",
-    "mutant", "mutants", "substitutions", "substitution", "variants", "variant",
 }
 
-# Regex to decide whether a sentence is glycan-related
 GLYCAN_RELEVANCE_RE = re.compile(
     r"\b("
     r"glycan|glycans|glycosylat\w*|glycoprotein\w*|glycopeptide\w*|glycolipid\w*|glycoconjugate\w*|"
     r"glycobiology|glycomics|glycoform\w*|glycomimetic\w*|glycocluster\w*|glycopolymer\w*|"
     r"sialic\s+acid\w*|sialyl\w*|sialoglycan\w*|sialoside\w*|asialo\w*|desialyl\w*|"
-    r"neuraminic|Neu5Ac|Neu5Gc|NeuAc|NeuGc|Sia|"
-    r"GlcNAc|GalNAc|ManNAc|Fuc|Glc|Gal|Man|Xyl|LacNAc|SLN|LST[abc]|"
+    r"neuraminic|Neu5Ac|Neu5Gc|NeuNAc|NeuAc|NeuGc|Sia|"
+    r"GlcNAc|GalNAc|ManNAc|HexNAc|Fuc|Glc|Gal|Man|Xyl|LacNAc|SLN|LST[abc]|"
     r"oligosaccharide\w*|polysaccharide\w*|monosaccharide\w*|carbohydrate\w*|sugar\w*|"
     r"N-linked|O-linked|N-glycan\w*|O-glycan\w*|O-GlcNAc\w*|O-fucosyl\w*|"
     r"glycosidic|mannose|fucose|fucosyl\w*|galactose|glucosamine|lectin\w*|"
-    r"alpha[- ]?2[-,][36]|α2[-,][36]|SAα2[-,][36]|"
+    r"alpha[- ]?2[-–—−,][36]|α2[-–—−,][36]|SAα2[-–—−,][36]|"
     r"receptor[- ]binding|hemagglutinin|haemagglutinin|neuraminidase"
     r")\b",
     re.IGNORECASE,
@@ -363,46 +418,90 @@ GLYCAN_ENTITY_LABELS = {
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  3. TOKENISER & SENTENCE SPLITTER
+#  3. GLYCAN-AWARE TOKENISER & SENTENCE SPLITTER
 # ══════════════════════════════════════════════════════════════════════
 
+_WORD_TOKEN_RE = re.compile(
+    r"[A-Za-z0-9αβßΔ∆]+(?:['’]s|[-–—−‑→][A-Za-z0-9αβßΔ∆]+)*|[.,;:!?()\[\]\"'/]"
+)
+
+
+def _decode_common_entities(text: str) -> str:
+    if "&" not in text:
+        return text
+    text = re.sub(r"&alpha;|&#945;|&#x3b1;", "α", text, flags=re.IGNORECASE)
+    text = re.sub(r"&beta;|&#946;|&#x3b2;", "β", text, flags=re.IGNORECASE)
+    text = re.sub(r"&ndash;|&#8211;", "–", text, flags=re.IGNORECASE)
+    text = re.sub(r"&minus;|&#8722;", "−", text, flags=re.IGNORECASE)
+    text = re.sub(r"&rarr;|&#8594;", "→", text, flags=re.IGNORECASE)
+    return text
+
+
 def split_sentences(text: str) -> list[str]:
-    """
-    Split text into sentences while protecting biomedical notations
-    (e.g. α2.3, Fig. 1, clade 2.3.4.4b, Dr., et al.).
-    """
     if not text or not text.strip():
         return []
-    cleaned = re.sub(r"\s+", " ", text).strip()
+    cleaned = re.sub(r"\s+", " ", _decode_common_entities(text)).strip()
+    if 0 < len(cleaned) < 15:
+        return [cleaned]
     protected = re.sub(r"\b(Fig|Figs|Dr|Prof|al|vs|e\.g|i\.e|No|Ref|Eq|Vol|St)\.", r"\1<DOT>", cleaned)
     protected = re.sub(r"(\d)\.", r"\1<DOT>", protected)
     raw_sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9αβ(])", protected)
-    out = []
-    for s in raw_sents:
-        s = s.replace("<DOT>", ".").strip()
-        if len(s) >= 15:
-            out.append(s)
-    return out
+    out = [s.replace("<DOT>", ".").strip() for s in raw_sents if len(s.replace("<DOT>", ".").strip()) >= 4]
+    return out or [cleaned]
+
+
+def tokenise_with_spans(sentence: str) -> list[tuple[str, int, int]]:
+    """
+    Tokenise *sentence* into (token, start, end) keeping complete glycan chains
+    intact (preserving Unicode dashes, arrows, commas, and branch parentheses).
+    """
+    chain_hits: list[tuple[int, int]] = []
+    for rx in _COMPILED_GLYCAN_CHAINS:
+        for m in rx.finditer(sentence):
+            chain_hits.append((m.start(), m.end()))
+    chain_hits.sort(key=lambda x: (-(x[1] - x[0]), x[0]))
+    protected: list[tuple[int, int]] = []
+    for s, e in chain_hits:
+        if not any(not (e <= ps or s >= pe) for ps, pe in protected):
+            protected.append((s, e))
+    protected.sort()
+
+    tokens: list[tuple[str, int, int]] = []
+    cursor = 0
+    for ps, pe in protected:
+        if ps > cursor:
+            for m in _WORD_TOKEN_RE.finditer(sentence, cursor, ps):
+                tokens.append((m.group(0), m.start(), m.end()))
+        chain_tok = sentence[ps:pe]
+        if " " in chain_tok:
+            for m in re.finditer(r"\S+", chain_tok):
+                tokens.append((m.group(0), ps + m.start(), ps + m.end()))
+        else:
+            tokens.append((chain_tok, ps, pe))
+        cursor = pe
+
+    if cursor < len(sentence):
+        for m in _WORD_TOKEN_RE.finditer(sentence, cursor, len(sentence)):
+            tokens.append((m.group(0), m.start(), m.end()))
+    return tokens
 
 
 def tokenise(sentence: str) -> list[str]:
-    """Whitespace + punctuation tokeniser matching the GlycoVir BiLSTM-CRF pipeline."""
-    tokens = re.findall(r"[A-Za-z0-9\-αβΔ∆]+(?:'s)?|[.,;:!?()\"']", sentence)
-    return [t for t in tokens if t.strip()]
+    return [tok for tok, _, _ in tokenise_with_spans(sentence)]
 
 
 # ══════════════════════════════════════════════════════════════════════
 #  4. INFERENCE ENGINES
 # ══════════════════════════════════════════════════════════════════════
 
-def _encode_sentence(tokens: list[str], word2idx: dict, char2idx: dict):
+def _encode_sentence(tokens: list[str], word2idx: dict, char2idx: dict, max_word_len: int):
     word_ids = [word2idx.get(t.lower(), 1) for t in tokens]
-    char_ids = [[char2idx.get(c, 1) for c in t[:MAX_WORD_LEN]] for t in tokens]
+    char_ids = [[char2idx.get(c, 1) for c in t[:max_word_len]] for t in tokens]
     seq_len = len(tokens)
     word_t = torch.tensor([word_ids], dtype=torch.long, device=DEVICE)
-    char_t = torch.zeros(1, seq_len, MAX_WORD_LEN, dtype=torch.long, device=DEVICE)
+    char_t = torch.zeros(1, seq_len, max_word_len, dtype=torch.long, device=DEVICE)
     for j, ch_seq in enumerate(char_ids):
-        length = min(len(ch_seq), MAX_WORD_LEN)
+        length = min(len(ch_seq), max_word_len)
         if length > 0:
             char_t[0, j, :length] = torch.tensor(ch_seq[:length], dtype=torch.long)
     mask = torch.ones(1, seq_len, dtype=torch.bool, device=DEVICE)
@@ -410,23 +509,18 @@ def _encode_sentence(tokens: list[str], word2idx: dict, char2idx: dict):
 
 
 def _is_plausible_model_entity(text: str, label: str) -> bool:
-    """Filter out obvious stopword false positives from the raw BiLSTM-CRF model."""
     t = text.strip()
     if not t or len(t) <= 1:
         return False
     low = t.lower()
     if low in _MODEL_STOPWORDS:
         return False
-    # Filter pure punctuation or pure numbers
     if re.fullmatch(r"[\W\d_]+", t):
         return False
-    # For GLYCAN and GLYCAN_CHAIN, require biological/glycan signal when noise filtering is on
     if label in ("GLYCAN", "GLYCAN_CHAIN"):
-        # Multi-word spans shouldn't be just stopwords
         words = [w.lower() for w in re.findall(r"[A-Za-z0-9]+", t)]
         if words and all(w in _MODEL_STOPWORDS for w in words):
             return False
-        # Single everyday English words are rarely glycan chains unless they match glycan terms
         if label == "GLYCAN_CHAIN":
             has_glycan_pattern = bool(
                 re.search(_MONOSACCHARIDE_CORE, t)
@@ -450,26 +544,22 @@ def predict_bilstm_spans(
     filter_noise: bool = True,
 ) -> tuple[str, list[dict[str, Any]]]:
     """
-    Run trained BiLSTM-CRF on a sentence.
-    Returns (normalised_text, spans) where each span is {begin, end, label, text, source}.
+    Run trained BiLSTM-CRF on *sentence* and map spans back to EXACT original
+    character offsets (never altering original text or shattering glycan chains).
     """
-    tokens = tokenise(sentence)
-    if not tokens:
-        return sentence, []
+    text = _decode_common_entities(sentence)
+    tok_spans = tokenise_with_spans(text)
+    if not tok_spans:
+        return text, []
 
-    word_t, char_t, mask = _encode_sentence(tokens, bundle["word2idx"], bundle["char2idx"])
+    tokens = [t for t, _, _ in tok_spans]
+    max_wl = int(bundle.get("max_word_len", DEFAULT_MAX_WORD_LEN))
+    word_t, char_t, mask = _encode_sentence(tokens, bundle["word2idx"], bundle["char2idx"], max_wl)
     with torch.no_grad():
         pred_ids = bundle["model"].predict(word_t, char_t, mask)[0]
 
     idx2tag = bundle["idx2tag"]
     tagged = [(tok, idx2tag.get(p, "O")) for tok, p in zip(tokens, pred_ids)]
-
-    norm_text = " ".join(tokens)
-    char_idx = 0
-    tcmap: list[tuple[int, int]] = []
-    for tok in tokens:
-        tcmap.append((char_idx, char_idx + len(tok)))
-        char_idx += len(tok) + 1
 
     spans: list[dict[str, Any]] = []
     i = 0
@@ -480,11 +570,13 @@ def predict_bilstm_spans(
             j = i + 1
             while j < len(tagged) and tagged[j][1] == f"I-{label}":
                 j += 1
-            ent_text = " ".join(t for t, _ in tagged[i:j])
+            s_begin = tok_spans[i][1]
+            s_end = tok_spans[j - 1][2]
+            ent_text = text[s_begin:s_end]
             if not filter_noise or _is_plausible_model_entity(ent_text, label):
                 spans.append({
-                    "begin": tcmap[i][0],
-                    "end": tcmap[j - 1][1],
+                    "begin": s_begin,
+                    "end": s_end,
                     "label": label,
                     "text": ent_text,
                     "source": "bilstm_crf",
@@ -493,18 +585,17 @@ def predict_bilstm_spans(
         else:
             i += 1
 
-    return norm_text, spans
+    return text, spans
 
 
 def _compile_keyword_regex(keyword: str) -> re.Pattern | None:
-    """Turn a Doccano keyword label (e.g. 'sialic acid', '_2,6', 'H5') into a safe regex."""
     kw = keyword.strip()
     if not kw or kw in CORE_LABELS:
         return None
     if kw == "_2,6":
-        return re.compile(r"(?:α|alpha|a)?\s*2[-,]6(?:-linked)?", re.IGNORECASE)
+        return re.compile(r"(?:α|alpha|a)?\s*2[-–—−,]6(?:-linked)?", re.IGNORECASE)
     if kw == "_2,3":
-        return re.compile(r"(?:α|alpha|a)?\s*2[-,]3(?:-linked)?", re.IGNORECASE)
+        return re.compile(r"(?:α|alpha|a)?\s*2[-–—−,]3(?:-linked)?", re.IGNORECASE)
     if re.fullmatch(r"H\d{1,2}", kw):
         return re.compile(rf"\b{re.escape(kw)}(?:N\d{{1,2}})?\b")
     if kw == "Sia":
@@ -518,12 +609,12 @@ def predict_profile_spans(
     include_doccano_keywords: bool = False,
     doccano_profile: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """Apply the GlycoVir regex annotation profile (and optional Doccano keyword labels)."""
     candidates: list[dict[str, Any]] = []
 
     for label, pattern_list in PROFILE_PATTERNS.items():
         if active_labels is not None and label not in active_labels:
             continue
+        prio = _LABEL_PRIORITY.get(label, 1)
         for pat, flags in pattern_list:
             for m in re.finditer(pat, text, flags):
                 candidates.append({
@@ -532,7 +623,7 @@ def predict_profile_spans(
                     "label": label,
                     "text": text[m.start(): m.end()],
                     "source": "profile",
-                    "priority": 2 if label in ("GLYCAN_CHAIN", "MUTATION", "IAV_SUBTYPE") else 1,
+                    "priority": prio,
                 })
 
     if include_doccano_keywords:
@@ -560,10 +651,8 @@ def predict_profile_spans(
 
 
 def _resolve_overlaps(spans: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Keep longest, highest-priority non-overlapping spans sorted by start offset."""
     if not spans:
         return []
-    # Sort by: longer span first, higher priority first, earlier start first
     ordered = sorted(
         spans,
         key=lambda s: (-(s["end"] - s["begin"]), -s.get("priority", 1), s["begin"]),
@@ -595,57 +684,49 @@ def annotate_sentence(
     include_doccano_keywords: bool = False,
     doccano_profile: list[dict[str, Any]] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    """
-    Annotate a single sentence using the chosen engine mode:
-      - 'hybrid'          : BiLSTM-CRF model + Glycan Annotation Profile patterns (merged cleanly)
-      - 'bilstm_crf'      : Trained BiLSTM-CRF model only (pipeline native)
-      - 'pattern_profile' : Curated Glycan Annotation Profile + optional Doccano keywords
-    """
+    text = _decode_common_entities(sentence)
+
     if mode == "bilstm_crf":
         if bundle is None:
             bundle = get_model_bundle()
-        norm_text, spans = predict_bilstm_spans(sentence, bundle, filter_noise=filter_model_noise)
+        norm_text, spans = predict_bilstm_spans(text, bundle, filter_noise=filter_model_noise)
         if active_labels is not None:
             spans = [s for s in spans if s["label"] in active_labels]
         return norm_text, spans
 
     if mode == "pattern_profile":
         spans = predict_profile_spans(
-            sentence,
+            text,
             active_labels=active_labels,
             include_doccano_keywords=include_doccano_keywords,
             doccano_profile=doccano_profile,
         )
-        return sentence, spans
+        return text, spans
 
-    # Default: hybrid mode (run both on the same text space so offsets align cleanly)
+    # Hybrid mode: both run on the EXACT original text offsets!
     model_spans: list[dict[str, Any]] = []
-    text_for_eval = sentence
     if bundle is not None:
-        text_for_eval, raw_model_spans = predict_bilstm_spans(
-            sentence, bundle, filter_noise=filter_model_noise
-        )
+        _, raw_model_spans = predict_bilstm_spans(text, bundle, filter_noise=filter_model_noise)
         for s in raw_model_spans:
             if active_labels is None or s["label"] in active_labels:
                 s_copy = dict(s)
-                s_copy["priority"] = 2
+                s_copy["priority"] = _LABEL_PRIORITY.get(s["label"], 2)
                 model_spans.append(s_copy)
 
     profile_spans = predict_profile_spans(
-        text_for_eval,
+        text,
         active_labels=active_labels,
         include_doccano_keywords=include_doccano_keywords,
         doccano_profile=doccano_profile,
     )
     for s in profile_spans:
-        s["priority"] = 3 if s["label"] in ("GLYCAN_CHAIN", "MUTATION", "GLYCAN", "IAV_SUBTYPE", "GLYCOSIDIC_LINKAGE") else 1
+        s["priority"] = _LABEL_PRIORITY.get(s["label"], 1) + 1
 
     merged = _resolve_overlaps(profile_spans + model_spans)
-    return text_for_eval, merged
+    return text, merged
 
 
 def is_glycan_related_sentence(text: str, spans: list[dict[str, Any]]) -> bool:
-    """Return True if sentence mentions glycan terminology or contains glycan-related entities."""
     if any(s["label"] in GLYCAN_ENTITY_LABELS for s in spans):
         return True
     return bool(GLYCAN_RELEVANCE_RE.search(text))
@@ -663,16 +744,6 @@ def annotate_papers(
     checkpoint_path: str | Path | None = None,
     progress_cb: Callable[[str, int, int], None] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int], dict[str, Any]]:
-    """
-    Annotate a list of papers ({pmid, title, abstract, fulltext?, journal, year, source?}).
-    Returns (doccano_records, entity_counts, stats).
-    Each doccano_record matches the exact GlycoVir pipeline JSONL schema:
-      {
-        "text": "...",
-        "label": [[begin, end, "LABEL"], ...],
-        "meta": {"pmid": ..., "title": ..., "journal": ..., "year": ..., "section": ...}
-      }
-    """
     bundle = None
     if mode in ("hybrid", "bilstm_crf"):
         if progress_cb:
@@ -682,7 +753,6 @@ def annotate_papers(
         except FileNotFoundError:
             if mode == "bilstm_crf":
                 raise
-            # Graceful fallback for hybrid if checkpoint missing
             bundle = None
 
     label_set = set(active_labels) if active_labels else None
@@ -713,7 +783,6 @@ def annotate_papers(
         if fulltext:
             sections.append(("PMC Full Text", fulltext))
 
-        # Pre-split sentences if provided directly (e.g., from local JSONL corpus)
         pre_sentences = paper.get("sentences")
         if pre_sentences:
             sentence_pairs = [("Corpus", s) for s in pre_sentences if isinstance(s, str) and s.strip()]

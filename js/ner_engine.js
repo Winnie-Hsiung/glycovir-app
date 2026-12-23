@@ -1,5 +1,8 @@
-/* GlycoVir — Client-Side Glycan NER Engine
- * Mirrors glycovir/label_keywords.py & Pre-Annotation before Doccano labeling.py
+/* GlycoVir — Client-Side Glycan NER Engine (v2)
+ * Unified IUPAC/CFG glycan chain recognizer + 11-category GlycoVir profile.
+ * Supports linear, branched (...)/[...], Unicode dashes (–, −, →), German ß,
+ * parenthesized linkages α(2-3)/(α2-3), sulfated (6S)/(SO3--6), repeating units,
+ * spaced linkages, hyphen-linked chains, and MS glycan compositions.
  * Runs 100% locally in the browser with zero server dependency.
  */
 (function (global) {
@@ -7,9 +10,116 @@
 
   const GlycoVir = (global.GlycoVir = global.GlycoVir || {});
 
+  const DASH = "(?:[-–—−‑→,/]|->)";
+  const ANOM = "(?:alpha|beta|[αβßab])";
+
   const MONOSACCHARIDE_CORE =
-    "(?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|GlcNAc|GalNAc|ManNAc|FucNAc|MurNAc|MurNGc|" +
-    "GlcA|GalA|ManA|IdoA|GlcN|GalN|ManN|Sia|Neu|Glc|Gal|Man|Fuc|Xyl|Ara|Rib|Rha|Kdn|Kdo|Fru)";
+    "(?:Neu5,9Ac2|Neu5Ac9Ac|Neu5Ac|Neu5Gc|NeuNAc|NeuNGc|NeuAc|NeuGc|" +
+    "GlcNAc|GalNAc|ManNAc|AllNAc|LAltNAc|GulNAc|LIdoNAc|TalNAc|FucNAc|LFucNAc|LRhaNAc|QuiNAc|MurNAc|MurNGc|" +
+    "HexNAc|LacNAc|GlcNS|GlcN|GalN|ManN|AllN|GulN|TalN|" +
+    "GlcA|GalA|ManA|IdoA|LIdoA|GulA|HexA|dHex|" +
+    "Sia|Neu|Kdn|Kdo|Pse|Leg|Hex|" +
+    "Galf|Galp|Gal|LGal|Manp|Man|Fucp|Fuc|LFuc|Glc|Xyl|Araf|Ara|Ribf|Rib|Rha|LRha|Qui|Fruf|Fru|Hep|Lac)";
+
+  const PREFIX_MOD = "(?:(?:[DL]-|(?:[234689]-O-(?:sulfo|Ac|acetyl|Me|methyl|P)|[234689]S)-))?";
+  const LINK_COMPACT =
+    "(?:[-–—−‑])?(?:[\\(\\[]?" + ANOM + "?\\s*\\(?\\d\\s*" + DASH + "\\s*\\d\\)?[\\)\\]]?|" + ANOM + "\\d)(?:[-–—−‑])?";
+  const MOD_INNER = "(?:[234689]S|SO3[-–—−]*\\d|[234689]-O-(?:sulfo|Ac|Me))";
+  const BRANCH_INNER =
+    "(?:" +
+    PREFIX_MOD +
+    MONOSACCHARIDE_CORE +
+    "(?:" +
+    LINK_COMPACT +
+    PREFIX_MOD +
+    MONOSACCHARIDE_CORE +
+    ")*(?:" +
+    LINK_COMPACT +
+    ")?|" +
+    MOD_INNER +
+    ")";
+  const BRANCH_OPT = "(?:(?:\\(" + BRANCH_INNER + "\\)|\\[" + BRANCH_INNER + "\\])[-–—−‑]?)*";
+
+  const GLYCAN_CHAIN_REGEXES = [
+    // 1) Repeating unit glycan chains: e.g. Neu5Acα2-6(Galβ1-4GlcNAc)3
+    new RegExp(
+      "\\b" +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        LINK_COMPACT +
+        "\\(" +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        "(?:" +
+        LINK_COMPACT +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        ")+\\)(?:\\d+|n)(?![A-Za-z0-9])",
+      "g"
+    ),
+    // 2) Full linear, branched, sulfated, parenthesized-linkage, Unicode-dash chains
+    //    e.g. Neu5Acα2-3Galβ1-4GlcNAc, Neu5Acα2-3Galβ1-4(Fucα1-3)GlcNAc,
+    //         Manα1-3(Manα1-6)Manβ1-4GlcNAcβ1-4GlcNAc, Neu5Acα2–3Galβ1–4GlcNAc,
+    //         Neu5Acα(2-3)Galβ(1-4)GlcNAc, Neu5Acα2-3Galβ1-4(6S)GlcNAc
+    new RegExp(
+      "\\b" +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        "(?:" +
+        "(?:" +
+        LINK_COMPACT +
+        BRANCH_OPT +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        ")|" +
+        "(?:" +
+        BRANCH_OPT +
+        "(?:\\(" +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        "(?:" +
+        LINK_COMPACT +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        ")*" +
+        LINK_COMPACT +
+        "?\\)|\\[" +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        "(?:" +
+        LINK_COMPACT +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        ")*" +
+        LINK_COMPACT +
+        "?\\])[-–—−‑]?" +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        ")" +
+        ")+" +
+        "(?:[αβß]|b(?![A-Za-z]))?(?![A-Za-z0-9])",
+      "g"
+    ),
+    // 3) Spaced IUPAC chains: e.g. Neu5Ac alpha2-3 Gal beta1-4 GlcNAc
+    new RegExp(
+      "\\b" +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        "(?:\\s+(?:alpha|beta|[αβß])?\\d\\s*" +
+        DASH +
+        "\\s*\\d\\s+" +
+        PREFIX_MOD +
+        MONOSACCHARIDE_CORE +
+        ")+(?![A-Za-z0-9])",
+      "g"
+    ),
+    // 4) Hyphen-linked monosaccharide chains (3+ residues): e.g. NeuAc-Gal-GlcNAc
+    /\b(?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|NeuNAc|Sia|GlcNAc|GalNAc|Man|Gal|Fuc|Glc)(?:[-–—−‑](?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|NeuNAc|Sia|GlcNAc|GalNAc|Man|Gal|Fuc|Glc)){2,}(?![A-Za-z0-9])/g,
+    // 5) Mass-spectrometry glycan composition formulas: e.g. NeuAc2Hex5HexNAc5Fuc
+    /\b(?=[A-Za-z0-9]*\d)(?:(?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|HexNAc|GlcNAc|GalNAc|dHex|HexA|Hex|Fuc|Man|Gal|Sia)\d+){2,}(?:(?:Neu5Ac|Neu5Gc|NeuAc|NeuGc|HexNAc|GlcNAc|GalNAc|dHex|HexA|Hex|Fuc|Man|Gal|Sia)\d*)*(?![A-Za-z0-9])/g,
+    // 6) Descriptive sialylated chain phrases
+    /(?<![A-Za-z0-9αβß])(?:α2[-–—−,][36]|alpha[- ]?2[-–—−,][36])[- ]?sialylated\s+(?:N-|O-)?(?:glycans?|oligosaccharides?|LacNAc)\b/gi,
+  ];
 
   // Compiled regex patterns per core NER label
   const PROFILE_PATTERNS = {
@@ -17,7 +127,7 @@
       /\b[ACDEFGHIKLMNPQRSTVWY]\d{2,4}[ACDEFGHIKLMNPQRSTVWY]\b/g,
       /\b[A-Z][a-z]{2}\d{1,4}[A-Z][a-z]{2}\b/g,
       /\b(?:HA|NA|PB2|PB1|PA|NP|M1|M2|NS1|NS2|NEP)\d?-[A-Z]\d{1,4}[A-Z]\b/g,
-      /[Δ∆][A-Z]?\d{1,4}(?:-\d{1,4})?/g,
+      /[Δ∆][A-Z]?\d{1,4}(?:[-–]\d{1,4})?/g,
       /\b\d{2,3}[ACDEFGHIKLMNPQRSTVWY]\b/g,
     ],
     IAV_SUBTYPE: [
@@ -28,16 +138,17 @@
       /\b(?:HA[0-2]?|NA|PB2|PB1(?:-F2)?|PA(?:-X)?|NP|M1|M2|NS1|NS2|NEP)\b/g,
       /\b(?:hemagglutinin|haemagglutinin|neuraminidase|nucleoprotein)\b/gi,
     ],
+    GLYCAN_CHAIN: GLYCAN_CHAIN_REGEXES,
     GLYCAN: [
-      /\b(?:Glc|Galf|Gal|LGal|Man|LAlt|Gul|LIdo|Tal)\b/g,
+      /\b(?:Glc|Galf|Galp|Gal|LGal|Manp|Man|LAlt|Gul|LIdo|Tal)\b/g,
       /\b(?:Ribf|Rib|Araf|Ara|LAraf|LAra|Xyl|Lyx)\b/g,
       /\b(?:Ery|Tho|Hep|Lgro-manHep|gro-manHep)\b/g,
-      /\b(?:L6dAlt|6dGul|6dTal|Fuc|LFuc|Rha|LRha|Qui|2dGlc|dRib)\b/g,
+      /\b(?:L6dAlt|6dGul|6dTal|Fucp|Fuc|LFuc|Rha|LRha|Qui|2dGlc|dRib)\b/g,
       /\b(?:Oli|Tyv|Asc|Abe|Col)\b/g,
       /\b(?:GlcN|GalN|ManN|AllN|LAltN|GulN|LIdoN|TalN)\b/g,
-      /\b(?:GlcNAc|GalNAc|ManNAc|AllNAc|LAltNAc|GulNAc|LIdoNAc|TalNAc|FucNAc|LFucNAc|LRhaNAc|QuiNAc|L6dAltNAc|6dTalNAc)\b/g,
-      /\b(?:GlcA|GalA|ManA|AllA|LAltA|GulA|LGulA|LIdoA|TalA|IdoA)\b/g,
-      /\b(?:Sia|Neu|Neu5Ac|Neu5Gc|NeuAc|NeuGc|6'-SLN|3'-SLN|6'-SL|3'-SL|SLN|LSTa|LSTb|LSTc)\b/g,
+      /\b(?:GlcNAc|GalNAc|ManNAc|AllNAc|LAltNAc|GulNAc|LIdoNAc|TalNAc|FucNAc|LFucNAc|LRhaNAc|QuiNAc|L6dAltNAc|6dTalNAc|HexNAc)\b/g,
+      /\b(?:GlcA|GalA|ManA|AllA|LAltA|GulA|LGulA|LIdoA|TalA|IdoA|HexA)\b/g,
+      /\b(?:Sia|Neu|Neu5Ac|Neu5Gc|NeuNAc|NeuNGc|NeuAc|NeuGc|Neu5,9Ac2|6'-SLN|3'-SLN|6'-SL|3'-SL|SLN|LSTa|LSTb|LSTc|SLe[xa])\b/g,
       /\b(?:Ery-ol|Ara-ol|Xyl-ol|Rib-ol|Glc-ol|Gal-ol|Man-ol)\b/g,
       /\b(?:Fruf|Fru|LSor|Xulf|Sed|MurNAc|MurNGc|Kdo|Kdn|Pse|4eLeg)\b/g,
       /\b(?:sialic\s+acids?|N-acetylneuraminic\s+acid|N-glycolylneuraminic\s+acid|neuraminic\s+acid)\b/gi,
@@ -45,19 +156,11 @@
       /\b(?:N-acetylglucosamine|N-acetylgalactosamine|D-galactose|D-mannose|L-fucose|mannose|fucose|galactose|glucosamine|lactosamine|poly-LacNAc|LacNAc)\b/gi,
       /\b(?:high-mannose|oligomannose|complex-type|hybrid-type)\s+(?:N-)?glycans?\b/gi,
     ],
-    GLYCAN_CHAIN: [
-      new RegExp(
-        "\\b" + MONOSACCHARIDE_CORE + "(?:[\\(\\[]?[αβab]?\\d[-→,]\\d[\\)\\]]?[- ]?" + MONOSACCHARIDE_CORE + ")+\\b",
-        "g"
-      ),
-      new RegExp("\\b" + MONOSACCHARIDE_CORE + "(?:[- ]?\\(?[αβ]?\\d[-→,]\\d\\)?)+", "g"),
-      /\b(?:α2[-,][36]|alpha2[-,][36])[- ]?sialylated\s+(?:N-|O-)?(?:glycans?|oligosaccharides?|LacNAc)\b/gi,
-    ],
     GLYCOSIDIC_LINKAGE: [
-      /\b[αβ]\s*\d[-→,]\d(?:-linked)?\b/g,
-      /[αβ]\(\d[-→,]\d\)/g,
+      /(?<![A-Za-z0-9αβß])[αβß]\s*\d[-–—−→,]\d(?:-linked)?\b/g,
+      /[αβß]\(\d[-–—−→,]\d\)/g,
       /\(\d→\d\)/g,
-      /\b(?:alpha|beta)[-\s]?\d[-,\s]\d(?:[-\s]linked)?\b/gi,
+      /\b(?:alpha|beta)[-\s]?\d[-–—−,\s]\d(?:[-\s]linked)?\b/gi,
       /\b\d,\d-linked\b/gi,
       /\b\d,\d-glycosidic\b/gi,
       /\bglycosidic\s+(?:bond|linkage)s?\b/gi,
@@ -95,15 +198,29 @@
       /\b(?:oseltamivir|zanamivir|peramivir|laninamivir|baloxavir|amantadine|rimantadine|Tamiflu|Relenza)\b/gi,
     ],
     RECEPTOR: [
-      /\b(?:SA|Sia)[αa]2[-,][36](?:-linked)?\b/g,
+      /\b(?:SA|Sia)[αa]2[-–—−,][36](?:-linked)?\b/g,
       /\b(?:sialic\s+acid|glycan|sialoglycan|human-type|avian-type)\s+receptors?\b/gi,
       /\breceptor[- ]binding\s+(?:site|domain|pocket|specificity|preference|avidity|affinity)s?\b/gi,
       /\bRBS\b/g,
     ],
   };
 
+  const LABEL_PRIORITY = {
+    GLYCAN_CHAIN: 4,
+    MUTATION: 3,
+    IAV_SUBTYPE: 3,
+    GLYCAN: 2,
+    GLYCOSIDIC_LINKAGE: 2,
+    RECEPTOR: 2,
+    IAV_PROTEIN: 2,
+    AMINO_ACID: 1,
+    HOST: 1,
+    VIRUS: 1,
+    DRUG: 1,
+  };
+
   const GLYCAN_RELEVANCE_RE =
-    /\b(?:glycan|glycans|glycosylat\w*|glycoprotein\w*|glycopeptide\w*|glycolipid\w*|glycoconjugate\w*|glycobiology|glycomics|glycoform\w*|glycomimetic\w*|glycocluster\w*|glycopolymer\w*|sialic\s+acid\w*|sialyl\w*|sialoglycan\w*|sialoside\w*|asialo\w*|desialyl\w*|neuraminic|Neu5Ac|Neu5Gc|NeuAc|NeuGc|Sia|GlcNAc|GalNAc|ManNAc|Fuc|Glc|Gal|Man|Xyl|LacNAc|SLN|LST[abc]|oligosaccharide\w*|polysaccharide\w*|monosaccharide\w*|carbohydrate\w*|sugar\w*|N-linked|O-linked|N-glycan\w*|O-glycan\w*|O-GlcNAc\w*|O-fucosyl\w*|glycosidic|mannose|fucose|fucosyl\w*|galactose|glucosamine|lectin\w*|alpha[- ]?2[-,][36]|α2[-,][36]|SAα2[-,][36]|receptor[- ]binding|hemagglutinin|haemagglutinin|neuraminidase)\b/i;
+    /(?:(?<![A-Za-z0-9αβß])(?:α2[-–—−,][36]|SAα2[-–—−,][36])|\b(?:glycan|glycans|glycosylat\w*|glycoprotein\w*|glycopeptide\w*|glycolipid\w*|glycoconjugate\w*|glycobiology|glycomics|glycoform\w*|glycomimetic\w*|glycocluster\w*|glycopolymer\w*|sialic\s+acid\w*|sialyl\w*|sialoglycan\w*|sialoside\w*|asialo\w*|desialyl\w*|neuraminic|Neu5Ac|Neu5Gc|NeuNAc|NeuAc|NeuGc|Sia|GlcNAc|GalNAc|ManNAc|HexNAc|Fuc|Glc|Gal|Man|Xyl|LacNAc|SLN|LST[abc]|oligosaccharide\w*|polysaccharide\w*|monosaccharide\w*|carbohydrate\w*|sugar\w*|N-linked|O-linked|N-glycan\w*|O-glycan\w*|O-GlcNAc\w*|O-fucosyl\w*|glycosidic|mannose|fucose|fucosyl\w*|galactose|glucosamine|lectin\w*|alpha[- ]?2[-–—−,][36]|receptor[- ]binding|hemagglutinin|haemagglutinin|neuraminidase)\b)/i;
 
   const GLYCAN_ENTITY_LABELS = new Set([
     "GLYCAN",
@@ -120,11 +237,21 @@
     return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
+  function decodeCommonEntities(text) {
+    if (!text || text.indexOf("&") === -1) return text;
+    return text
+      .replace(/&alpha;|&#945;|&#x3b1;/gi, "α")
+      .replace(/&beta;|&#946;|&#x3b2;/gi, "β")
+      .replace(/&ndash;|&#8211;/gi, "–")
+      .replace(/&minus;|&#8722;/gi, "−")
+      .replace(/&rarr;|&#8594;/gi, "→");
+  }
+
   function compileKeywordRegex(keyword) {
     const kw = (keyword || "").trim();
     if (!kw || GlycoVir.CORE_LABELS.includes(kw)) return null;
-    if (kw === "_2,6") return /(?:α|alpha|a)?\s*2[-,]6(?:-linked)?/gi;
-    if (kw === "_2,3") return /(?:α|alpha|a)?\s*2[-,]3(?:-linked)?/gi;
+    if (kw === "_2,6") return /(?:α|alpha|a)?\s*2[-–—−,]6(?:-linked)?/gi;
+    if (kw === "_2,3") return /(?:α|alpha|a)?\s*2[-–—−,]3(?:-linked)?/gi;
     if (/^H\d{1,2}$/.test(kw)) return new RegExp("\\b" + escapeRegex(kw) + "(?:N\\d{1,2})?\\b", "g");
     if (kw === "Sia") return /\bSia\b/g;
     return new RegExp("\\b" + escapeRegex(kw) + "\\b", "gi");
@@ -132,17 +259,18 @@
 
   GlycoVir.splitSentences = function (text) {
     if (!text || !text.trim()) return [];
-    let cleaned = text.replace(/\s+/g, " ").trim();
+    let cleaned = decodeCommonEntities(text).replace(/\s+/g, " ").trim();
+    // Preserve short standalone inputs (e.g. a single glycan chain like "Galβ1-4GlcNAc")
+    if (cleaned.length > 0 && cleaned.length < 15) return [cleaned];
     cleaned = cleaned.replace(/\b(Fig|Figs|Dr|Prof|al|vs|e\.g|i\.e|No|Ref|Eq|Vol|St)\./g, "$1<DOT>");
     cleaned = cleaned.replace(/(\d)\./g, "$1<DOT>");
-    // Split on sentence punctuation followed by whitespace and uppercase/digit/Greek/(
     const parts = cleaned.split(/(?<=[.!?])\s+(?=[A-Z0-9αβ(])/);
     const out = [];
     for (let s of parts) {
       s = s.replace(/<DOT>/g, ".").trim();
-      if (s.length >= 15) out.push(s);
+      if (s.length >= 4) out.push(s);
     }
-    return out;
+    return out.length ? out : [cleaned];
   };
 
   function resolveOverlaps(spans) {
@@ -174,21 +302,21 @@
 
   GlycoVir.annotateSentence = function (sentence, options) {
     const opts = options || {};
+    const text = decodeCommonEntities(sentence || "");
     const activeSet = opts.activeLabels ? new Set(opts.activeLabels) : null;
     const includeKeywords = Boolean(opts.includeDoccanoKeywords);
     const profile = opts.profile || GlycoVir.DEFAULT_PROFILE;
 
     const candidates = [];
 
-    // 1) Core 11 NER categories
+    // 1) Core 11 NER categories (GLYCAN_CHAIN highest priority)
     for (const [label, regexList] of Object.entries(PROFILE_PATTERNS)) {
       if (activeSet && !activeSet.has(label)) continue;
-      const priority =
-        label === "GLYCAN_CHAIN" || label === "MUTATION" || label === "IAV_SUBTYPE" ? 3 : 2;
+      const priority = LABEL_PRIORITY[label] || 1;
       for (const rx of regexList) {
         rx.lastIndex = 0;
         let m;
-        while ((m = rx.exec(sentence)) !== null) {
+        while ((m = rx.exec(text)) !== null) {
           if (m[0].length === 0) {
             rx.lastIndex++;
             continue;
@@ -214,7 +342,7 @@
         const rx = compileKeywordRegex(lbl);
         if (!rx) continue;
         let m;
-        while ((m = rx.exec(sentence)) !== null) {
+        while ((m = rx.exec(text)) !== null) {
           if (m[0].length === 0) {
             rx.lastIndex++;
             continue;
@@ -232,7 +360,7 @@
     }
 
     return {
-      text: sentence,
+      text,
       spans: resolveOverlaps(candidates),
     };
   };
@@ -329,7 +457,6 @@
       }
     }
 
-    // Sort entityCounts descending
     const sortedCounts = {};
     Object.entries(entityCounts)
       .sort((a, b) => b[1] - a[1])
