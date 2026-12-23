@@ -1,5 +1,8 @@
 # GlycoVir — Glycan Literature Search & Annotation Studio
 
+DOI: 10.5281/zenodo.25549153
+
+
 A zero-install web application for searching **PubMed** and **PubMed Central (PMC)** journal articles by keyword, annotating **glycan-related sentences** using the **GlycoVir** glycan annotation profile, and exporting formatted **5-sheet Excel (`.xlsx`) workbooks** directly in the browser.
 
 Runs live on **GitHub Pages** *and* locally on any computer simply by downloading the package and opening `index.html`.
