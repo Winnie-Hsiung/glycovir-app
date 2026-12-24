@@ -977,10 +977,11 @@
       .map((s) => {
         const m = s.meta || {};
         const jy = [m.journal, m.year].filter(Boolean).join(" ");
+        const titleHtml = m.title ? ` - <span class="sentence-article-title">${esc(m.title)}</span>` : "";
         return `<div class="sentence-row">
           <div class="sentence-meta">
-            <div>${pmidLinkHtml(m.pmid)}${jy ? ` · ${esc(jy)}` : ""}${m.section ? ` · ${esc(m.section)}` : ""}</div>
-            <div class="mono">${(s.label || []).length} entities</div>
+            <div class="sentence-meta-info">${pmidLinkHtml(m.pmid)}${jy ? ` · ${esc(jy)}` : ""}${m.section ? ` · ${esc(m.section)}` : ""}${titleHtml}</div>
+            <div class="mono sentence-entity-count">${(s.label || []).length} entities</div>
           </div>
           <div class="sentence-text">${renderHighlightedText(s.text, s.label)}</div>
         </div>`;

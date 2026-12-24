@@ -1412,13 +1412,27 @@ textarea {
 
 .sentence-meta {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
   font-size: 0.78rem;
   color: var(--muted);
   margin-bottom: 5px;
+}
+
+.sentence-meta-info {
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.sentence-article-title {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.sentence-entity-count {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .sentence-meta a {
